@@ -1388,6 +1388,8 @@
     function renderDashboard() {
       // 1. Calculate Metrics
       const totalVehicles = allCars.length;
+      const approvedVehicles = allCars.filter(c => (c.status || '').toLowerCase() === 'approved').length;
+      const pendingVehicles = allCars.filter(c => (c.status || 'Pending').toLowerCase() === 'pending').length;
       const completedTrips = allTrips.filter(t => t.status === 'Completed').length;
 
       let totalEarned = 0;
@@ -1405,8 +1407,8 @@
       });
 
       // Update KPI Cards
-      document.getElementById('kpiVehicleCount').innerText = totalVehicles;
-      document.getElementById('kpiVehicleSub').innerText = `${totalVehicles} registered in fleet`;
+      document.getElementById('kpiVehicleCount').innerText = `${approvedVehicles} / ${totalVehicles}`;
+      document.getElementById('kpiVehicleSub').innerText = `${approvedVehicles} active · ${pendingVehicles} pending admin verification`;
       document.getElementById('kpiTripCount').innerText = completedTrips;
       document.getElementById('kpiTotalEarnings').innerText = `₹${totalEarned.toLocaleString('en-IN')}`;
       document.getElementById('kpiPendingPayout').innerText = `₹${pendingPayout.toLocaleString('en-IN')}`;
@@ -1422,7 +1424,7 @@
       document.getElementById('payoutBannerTotal').innerText = `₹${totalEarned.toLocaleString('en-IN')}`;
 
       // Check for pending verification
-      const hasPendingVehicle = allCars.some(c => c.status === 'Pending');
+      const hasPendingVehicle = allCars.some(c => (c.status || 'Pending').toLowerCase() === 'pending');
       const banner = document.getElementById('verificationBanner');
       if (hasPendingVehicle) {
         banner.style.display = 'flex';
@@ -1454,7 +1456,9 @@
         const plate = (c.plateNumber || 'AS-01-XX-0000').toUpperCase();
         const model = c.modelName || 'Vehicle';
         const category = c.category || 'Taxi';
-        const isVerified = c.status !== 'Pending';
+        const rawStatus = (c.status || 'Pending').toLowerCase();
+        const isApproved = rawStatus === 'approved';
+        const isRejected = rawStatus === 'rejected';
 
         // Filter trips for this vehicle
         const carTrips = allTrips.filter(t => (t.carNumber || '').toUpperCase().trim() === plate || t.carId === c.id);
@@ -1462,19 +1466,32 @@
         const carEarnings = carTrips.reduce((acc, t) => acc + Number(t.fleetPayment || 0), 0);
         const carPending = carTrips.filter(t => t.fleetPayStatus !== 'Paid').reduce((acc, t) => acc + Number(t.fleetPayment || 0), 0);
 
+        let statusPill = '';
+        let statusNotice = '';
+
+        if (isApproved) {
+          statusPill = `<span class="status-pill verified"><i class="ph-bold ph-check-circle"></i> Approved & Ready</span>`;
+        } else if (isRejected) {
+          statusPill = `<span class="status-pill" style="background:#FFF1F2; color:#E11D48; border:1px solid #FECDD3;"><i class="ph-bold ph-x-circle"></i> Rejected by Admin</span>`;
+          statusNotice = `<div style="font-size:0.75rem; color:#E11D48; background:#FFF1F2; padding:6px 10px; border-radius:6px; border:1px solid #FECDD3; line-height:1.4;"><i class="ph-bold ph-warning-circle"></i> Verification rejected. Please contact operations or re-upload valid RC documents.</div>`;
+        } else {
+          statusPill = `<span class="status-pill pending"><i class="ph-bold ph-clock"></i> Pending Admin Verification</span>`;
+          statusNotice = `<div style="font-size:0.75rem; color:#B45309; background:#FFFBEB; padding:6px 10px; border-radius:6px; border:1px solid #FDE68A; line-height:1.4;"><i class="ph-bold ph-hourglass-high"></i> Awaiting Admin Verification. This vehicle will be activated for customer trip dispatch as soon as the admin verifies your RC.</div>`;
+        }
+
         return `
-          <div class="vehicle-card">
+          <div class="vehicle-card" style="${isApproved ? '' : 'border-color:#FDE68A;'}">
             <div class="vehicle-card-top">
               <span class="plate-badge"><i class="ph-bold ph-identification-badge"></i> ${plate}</span>
-              <span class="status-pill ${isVerified ? 'verified' : 'pending'}">
-                ${isVerified ? '✓ Verified' : 'Under Review'}
-              </span>
+              ${statusPill}
             </div>
 
             <div>
               <div class="vehicle-model">${model}</div>
               <div class="vehicle-category">${category} Class</div>
             </div>
+
+            ${statusNotice}
 
             <div class="vehicle-stats-row">
               <div class="v-stat-col">
@@ -1764,3 +1781,4 @@
   </script>
 </body>
 </html>
+

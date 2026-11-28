@@ -10,7 +10,8 @@
     "category": "SUV",
     "rcPhoto": "/public/uploads/rc_1781938020976_zyjwg.png",
     "carImage": "/public/uploads/car_1781938020977_ietl4.png",
-    "entryDate": "2026-06-25"
+    "entryDate": "2026-06-25",
+    "status": "Approved"
   },
   {
     "id": "mqm0771jbbmrf",
@@ -23,6 +24,7 @@
     "category": "Sedan",
     "rcPhoto": "/public/uploads/rc_1781938542434_quva5.jpeg",
     "carImage": "/public/uploads/car_1781938542438_7i434.png",
-    "entryDate": "2026-06-20"
+    "entryDate": "2026-06-20",
+    "status": "Approved"
   }
 ]

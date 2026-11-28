@@ -1000,6 +1000,12 @@ exports.assignCar = async (req, res) => {
       if (!car) {
         return res.status(404).json({ success: false, message: 'Car not found.' });
       }
+      if (car.status && car.status.toLowerCase() !== 'approved') {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Vehicle ${car.plateNumber} is not approved by Admin yet (Status: ${car.status}). Only approved fleet vehicles can be assigned to trips.` 
+        });
+      }
       carModel = car.modelName;
       carNumber = car.plateNumber;
       if (car.owner) fleetPartnerName = car.owner;

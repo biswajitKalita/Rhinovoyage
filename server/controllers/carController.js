@@ -45,6 +45,7 @@ exports.addCar = async (req, res) => {
       category,
       rcPhoto: savedRcPath,
       carImage: savedCarImagePath,
+      status: 'Approved',
       entryDate: entryDate || new Date().toISOString().split('T')[0]
     });
 
@@ -167,11 +168,66 @@ exports.attachFleetCar = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Vehicle attached successfully and submitted for verification.',
+      message: 'Vehicle attached successfully and submitted for admin verification.',
       car: newCar
     });
   } catch (error) {
     console.error('Attach car error:', error);
     res.status(500).json({ success: false, message: 'Server error attaching vehicle.' });
+  }
+};
+
+// @desc    Admin verify/approve/reject a Fleet Car
+// @route   PUT /api/cars/:id/verify
+// @access  Private/Admin
+exports.verifyCar = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // 'Approved' | 'Rejected' | 'Pending'
+
+    if (!status || !['Approved', 'Rejected', 'Pending'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid verification status: Approved, Rejected, or Pending.' });
+    }
+
+    const car = await db.findOne('cars', { id });
+    if (!car) {
+      return res.status(404).json({ success: false, message: 'Vehicle not found.' });
+    }
+
+    const updateFields = {
+      status,
+      verifiedAt: status === 'Approved' ? new Date().toISOString() : null
+    };
+
+    await db.update('cars', { id }, updateFields);
+
+    // If car has an associated owner user, sync the fleet partner's verificationStatus
+    try {
+      let ownerUser = null;
+      if (car.userId) {
+        ownerUser = await db.findOne('users', { id: car.userId });
+      }
+      if (!ownerUser && car.ownerEmail) {
+        ownerUser = await db.findOne('users', { email: car.ownerEmail.toLowerCase().trim() });
+      }
+
+      if (ownerUser && ownerUser.role === 'fleet') {
+        await db.update('users', { id: ownerUser.id }, { verificationStatus: status });
+      }
+    } catch (syncErr) {
+      console.warn('Sync user verificationStatus notice:', syncErr.message);
+    }
+
+    // Sync updated vehicle to Google Sheets
+    syncCar({ ...car, ...updateFields }, `Fleet Vehicle ${status}`).catch(err => console.error('Car verify sheet sync error:', err));
+
+    res.status(200).json({
+      success: true,
+      message: `Vehicle ${car.plateNumber} has been marked as ${status}.`,
+      car: { ...car, ...updateFields }
+    });
+  } catch (error) {
+    console.error('Verify car error:', error);
+    res.status(500).json({ success: false, message: 'Server error updating vehicle verification status.' });
   }
 };

@@ -1290,6 +1290,13 @@
             <option value="Bus">Bus / Tempo</option>
           </select>
 
+          <select class="control-select" id="filterCarStatus" onchange="filterCars()">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending Review ⏳</option>
+            <option value="Approved">Approved ✓</option>
+            <option value="Rejected">Rejected ✕</option>
+          </select>
+
           <button class="btn-primary-action" onclick="openAddCarModal()">
             <i class="ph-bold ph-plus"></i> Add Vehicle
           </button>
@@ -1303,13 +1310,14 @@
               <th>Vehicle Model</th>
               <th>License Plate & Owner</th>
               <th>Category</th>
-              <th>Documents & Photos</th>
+              <th>Verification Status</th>
+              <th>Documents & RC</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="carsTableBody">
             <tr>
-              <td colspan="5" class="empty-state-cell">
+              <td colspan="6" class="empty-state-cell">
                 <div class="empty-state-icon"><i class="ph ph-circle-notch ph-spin"></i></div>
                 <div>Loading fleet inventory...</div>
               </td>
@@ -2129,11 +2137,12 @@
             </div>
           `;
 
-          // Car selector options
+          // Car selector options (Only Admin-Approved vehicles can be assigned)
           const targetCategory = getCarCategoryForVehicle(b.vehicle);
-          const matchingCars = allCars.filter(c => c.category === targetCategory);
+          const approvedCars = allCars.filter(c => (c.status || '').toLowerCase() === 'approved');
+          const matchingCars = approvedCars.filter(c => c.category === targetCategory);
           let carOpts = `<option value="">-- No Fleet Car --</option>`;
-          (matchingCars.length > 0 ? matchingCars : allCars).forEach(c => {
+          (matchingCars.length > 0 ? matchingCars : approvedCars).forEach(c => {
             const cId = c.id || c._id;
             const isSel = b.carId === cId ? 'selected' : '';
             carOpts += `<option value="${cId}" ${isSel}>${c.modelName} (${c.plateNumber})</option>`;
@@ -2909,8 +2918,7 @@
         const data = await response.json();
         if (response.ok && data.success) {
           allCars = Array.isArray(data.cars) ? data.cars : [];
-          const countBadge = document.getElementById('badge-cars-count');
-          if (countBadge) countBadge.innerText = allCars.length;
+          updateCarsTabBadge();
         }
       } catch (e) {}
     }
@@ -2926,9 +2934,7 @@
 
         allCars = Array.isArray(data.cars) ? data.cars : [];
         renderCars(allCars);
-
-        const countBadge = document.getElementById('badge-cars-count');
-        if (countBadge) countBadge.innerText = allCars.length;
+        updateCarsTabBadge();
       } catch (err) {
         document.getElementById('carsTableBody').innerHTML = `
           <tr>
@@ -2948,9 +2954,9 @@
       if (!carsList || carsList.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="empty-state-cell">
+            <td colspan="6" class="empty-state-cell">
               <div class="empty-state-icon"><i class="ph ph-car"></i></div>
-              <div>No vehicles registered in fleet yet.</div>
+              <div>No vehicles found matching the filter criteria.</div>
             </td>
           </tr>
         `;
@@ -2975,6 +2981,12 @@
 
         const categoryTag = `<span class="service-tag">${c.category || 'Sedan'}</span>`;
 
+        // Verification Status Badge
+        const statusVal = c.status || 'Pending';
+        const statusClass = statusVal.toLowerCase() === 'approved' ? 'approved' : (statusVal.toLowerCase() === 'rejected' ? 'cancelled' : 'pending');
+        const statusLabel = statusVal.toLowerCase() === 'approved' ? 'Approved' : (statusVal.toLowerCase() === 'rejected' ? 'Rejected' : 'Pending Review');
+        const statusBadge = `<span class="status-pill ${statusClass}"><i class="ph-bold ${statusClass === 'approved' ? 'ph-check-circle' : (statusClass === 'cancelled' ? 'ph-x-circle' : 'ph-clock')}"></i> ${statusLabel}</span>`;
+
         const rcLink = c.rcPhoto ? `<a href="${serverBase}${c.rcPhoto}" target="_blank" class="btn-row-action" style="font-size:0.72rem; padding:2px 8px;"><i class="ph-bold ph-file-text"></i> View RC</a>` : '<span style="color:#94A3B8; font-size:0.72rem;">No RC</span>';
         const carImg = c.carImage ? `<a href="${serverBase}${c.carImage}" target="_blank" class="btn-row-action" style="font-size:0.72rem; padding:2px 8px;"><i class="ph-bold ph-image"></i> Car Photo</a>` : '<span style="color:#94A3B8; font-size:0.72rem;">No Photo</span>';
 
@@ -2985,30 +2997,65 @@
           </div>
         `;
 
+        // Admin Action buttons (Approve, Reject, Delete)
+        let actionButtons = '';
+        if (statusVal.toLowerCase() === 'pending') {
+          actionButtons = `
+            <button class="btn-row-action approve" onclick="verifyCar('${c.id}', 'Approved')"><i class="ph-bold ph-check"></i> Approve</button>
+            <button class="btn-row-action cancel" onclick="verifyCar('${c.id}', 'Rejected')"><i class="ph-bold ph-x"></i> Reject</button>
+          `;
+        } else if (statusVal.toLowerCase() === 'approved') {
+          actionButtons = `
+            <button class="btn-row-action cancel" onclick="verifyCar('${c.id}', 'Rejected')"><i class="ph-bold ph-x"></i> Revoke</button>
+          `;
+        } else if (statusVal.toLowerCase() === 'rejected') {
+          actionButtons = `
+            <button class="btn-row-action approve" onclick="verifyCar('${c.id}', 'Approved')"><i class="ph-bold ph-check"></i> Approve</button>
+          `;
+        }
+
         const safeModel = (c.modelName || 'Car').replace(/'/g, "\\'");
-        const actionCell = `
-          <div class="actions-cluster">
-            <button class="btn-row-action delete" onclick="deleteCar('${c.id}', '${safeModel}')" title="Delete Vehicle">
-              <i class="ph-bold ph-trash"></i> Delete
-            </button>
-          </div>
+        actionButtons += `
+          <button class="btn-row-action delete" onclick="deleteCar('${c.id}', '${safeModel}')" title="Delete Vehicle">
+            <i class="ph-bold ph-trash"></i>
+          </button>
         `;
 
         tr.innerHTML = `
           <td>${carInfo}</td>
           <td>${plateCell}</td>
           <td>${categoryTag}</td>
+          <td>${statusBadge}</td>
           <td>${docsCell}</td>
-          <td>${actionCell}</td>
+          <td><div class="actions-cluster">${actionButtons}</div></td>
         `;
 
         tbody.appendChild(tr);
       });
     }
 
+    function updateCarsTabBadge() {
+      const countBadge = document.getElementById('badge-cars-count');
+      if (!countBadge) return;
+      const pendingCount = allCars.filter(c => (c.status || '').toLowerCase() === 'pending').length;
+      if (pendingCount > 0) {
+        countBadge.innerText = `${allCars.length} (${pendingCount} pending)`;
+        countBadge.style.background = '#FEF3C7';
+        countBadge.style.color = '#92400E';
+        countBadge.style.border = '1px solid #FDE68A';
+      } else {
+        countBadge.innerText = allCars.length;
+        countBadge.style.background = '';
+        countBadge.style.color = '';
+        countBadge.style.border = '';
+      }
+    }
+
     function filterCars() {
       const searchVal = (document.getElementById('carSearchInput').value || '').toLowerCase().trim();
       const catVal = document.getElementById('filterCarCategory').value;
+      const statusFilterEl = document.getElementById('filterCarStatus');
+      const statusVal = statusFilterEl ? statusFilterEl.value : 'All';
 
       const filtered = allCars.filter(c => {
         const matchesSearch = !searchVal || 
@@ -3017,10 +3064,42 @@
           (c.plateNumber || '').toLowerCase().includes(searchVal);
 
         const matchesCat = catVal === 'All' || c.category === catVal;
-        return matchesSearch && matchesCat;
+        const cStatus = (c.status || 'Pending').toLowerCase();
+        const matchesStatus = statusVal === 'All' || cStatus === statusVal.toLowerCase();
+
+        return matchesSearch && matchesCat && matchesStatus;
       });
 
       renderCars(filtered);
+    }
+
+    async function verifyCar(id, newStatus) {
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/cars/${id}/verify`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status: newStatus })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to update vehicle verification status.');
+
+        const carIdx = allCars.findIndex(c => (c.id === id || c._id === id));
+        if (carIdx !== -1) {
+          allCars[carIdx].status = newStatus;
+        }
+
+        updateCarsTabBadge();
+        filterCars();
+        // Also refresh bookings list so dropdown selectors reflect newly approved vehicles
+        renderBookings(allBookings);
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     async function assignCarToBooking(bookingId, carId) {
