@@ -131,7 +131,9 @@ exports.syncBooking = async (booking, eventType = 'Booking Update') => {
   const carAssigned = booking.carModel ? `${booking.carModel} (${booking.carNumber || ''})`.trim() : (booking.carId || '');
   const totalAmount = booking.totalAmount || (booking.invoice ? booking.invoice.totalAmount : '');
   const invoiceNumber = booking.invoiceNumber || (booking.invoice ? booking.invoice.invoiceNumber : '');
-  const paymentMethod = booking.paymentMethod || 'Flexible';
+  const rawPayMode = booking.customerPayMode || booking.paymentMethod || 'Online';
+  const payTxn = booking.customerPayTxn || booking.paymentTxn || (booking.invoice && booking.invoice.paymentTxn) || '';
+  const paymentMethod = payTxn ? `${rawPayMode} (Ref: ${payTxn})` : rawPayMode;
   const notes = booking.details || '';
 
   const headers = [

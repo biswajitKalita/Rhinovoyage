@@ -1862,6 +1862,7 @@
               </div>
               <div class="payout-meta-row">
                 <span><i class="ph-bold ${payMode === 'Cash' ? 'ph-money' : 'ph-credit-card'}"></i> Payout Mode: <strong>${payMode === 'Cash' ? 'Offline (Cash)' : 'Online (UPI/Bank Transfer)'}</strong></span>
+                ${trip.driverPayTxn ? `<span><i class="ph-bold ph-hash"></i> Ref: <strong style="font-family: monospace; color: var(--navy);">${trip.driverPayTxn}</strong></span>` : ''}
                 <span>Set & verified by Admin</span>
               </div>
             </div>

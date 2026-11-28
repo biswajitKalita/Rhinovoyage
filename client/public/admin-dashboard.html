@@ -906,6 +906,15 @@
       transform: scale(1);
     }
 
+    .modal-box form,
+    .modal-box > div {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
     .modal-header {
       padding: 1.25rem 1.75rem;
       border-bottom: 1px solid var(--border-subtle);
@@ -953,6 +962,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 10px;
+      flex-shrink: 0;
     }
 
     /* Modal Form Layout */
@@ -1503,125 +1513,153 @@
        MODALS: COMPLETE TRIP & GENERATE INVOICE
        ========================================================================== -->
   <div class="modal-overlay" id="adminCompleteTripModal" onclick="if(event.target===this) closeAdminCompleteModal();">
-    <div class="modal-box" style="max-width: 540px;">
-      <div class="modal-header">
+    <div class="modal-box" style="max-width: 680px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px;">
+      <div class="modal-header" style="flex-shrink: 0; padding: 1.1rem 1.5rem;">
         <h3><i class="ph-bold ph-receipt"></i> Complete Trip & Invoice</h3>
         <button class="btn-close-modal" onclick="closeAdminCompleteModal()"><i class="ph-bold ph-x"></i></button>
       </div>
 
-      <form onsubmit="event.preventDefault(); handleAdminCompleteSubmit();">
-        <div class="modal-body">
-          <p id="adminModalTripDetails" style="font-size: 0.82rem; color: var(--green-dark); background: var(--status-completed-bg); border: 1px solid var(--status-completed-border); padding: 8px 12px; border-radius: 8px; margin-bottom: 1.25rem; font-weight: 600;"></p>
+      <form onsubmit="event.preventDefault(); handleAdminCompleteSubmit();" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+        <div class="modal-body" style="flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 12px;">
+          <p id="adminModalTripDetails" style="font-size: 0.82rem; color: var(--green-dark); background: var(--status-completed-bg); border: 1px solid var(--status-completed-border); padding: 8px 12px; border-radius: 8px; margin: 0; font-weight: 600;"></p>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group-field">
+          <!-- Fare Breakdown Grid -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
               <label>Base Tour / Rental Fare (₹)</label>
               <input type="number" id="adm-base-fare" required class="form-control-styled" min="0" oninput="recalcAdminInvoice()">
             </div>
-            <div class="form-group-field">
+            <div class="form-group-field" style="margin-bottom: 0;">
               <label>Extra Km / Waiting (₹)</label>
               <input type="number" id="adm-extra-charges" class="form-control-styled" min="0" value="0" oninput="recalcAdminInvoice()">
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group-field">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
               <label>Toll / Parking Charges (₹)</label>
               <input type="number" id="adm-toll-charges" class="form-control-styled" min="0" value="0" oninput="recalcAdminInvoice()">
             </div>
-            <div class="form-group-field">
+            <div class="form-group-field" style="margin-bottom: 0;">
               <label>Discount Applied (₹)</label>
               <input type="number" id="adm-discount" class="form-control-styled" min="0" value="0" oninput="recalcAdminInvoice()">
             </div>
           </div>
 
-          <div class="form-group-field">
-            <label>Payment Settlement Status</label>
-            <select id="adm-pay-status" class="form-control-styled">
-              <option value="Paid">Paid in Full (Cash / UPI on Trip Completion)</option>
-              <option value="Pending Settlement">Pending Settlement (Invoice Dispatched)</option>
-            </select>
-          </div>
-
-          <div class="form-group-field">
+          <div class="form-group-field" style="margin-bottom: 0;">
             <label>Trip Invoice Notes</label>
             <input type="text" id="adm-notes" class="form-control-styled" placeholder="e.g. Guwahati Airport Pickup to Sivasagar Town">
           </div>
 
-          <!-- Driver Payout Section -->
-          <div style="background: #FFF7ED; border: 1px solid #FFEDD5; border-radius: 10px; padding: 12px 14px; margin-top: 0.75rem;">
+          <!-- SECTION 1: Customer Payment Settlement -->
+          <div style="background: #F8FAFC; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px 14px;">
+            <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--green); margin-bottom: 8px;">
+              <i class="ph-bold ph-credit-card"></i> 1. Customer Payment Settlement
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group-field" style="margin-bottom: 0;">
+                <label>Payment Settlement Status</label>
+                <select id="adm-pay-status" class="form-control-styled">
+                  <option value="Paid">Paid in Full (Settled)</option>
+                  <option value="Pending Settlement">Pending Settlement (Invoice Dispatched)</option>
+                </select>
+              </div>
+              <div class="form-group-field" style="margin-bottom: 0;">
+                <label>Customer Payment Mode</label>
+                <select id="adm-cust-pay-mode" class="form-control-styled" onchange="togglePayRefFields()">
+                  <option value="Online">Online (UPI / GPay / NetBanking / Card)</option>
+                  <option value="Cash">Cash on Completion</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group-field" id="adm-cust-txn-group" style="margin-top: 8px; margin-bottom: 0;">
+              <label><i class="ph-bold ph-hash"></i> Customer Online Ref / UTR / Txn No.</label>
+              <input type="text" id="adm-cust-pay-txn" class="form-control-styled" placeholder="e.g. Customer UPI Ref / Bank UTR / Txn ID">
+            </div>
+          </div>
+
+          <!-- SECTION 2: Driver Partner Payout Section -->
+          <div style="background: #FFF7ED; border: 1px solid #FFEDD5; border-radius: 10px; padding: 12px 14px;">
             <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--orange-dark); margin-bottom: 8px;">
-              <i class="ph-bold ph-steering-wheel"></i> Driver Partner Payout / Commission
+              <i class="ph-bold ph-steering-wheel"></i> 2. Driver Partner Payout / Commission
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Driver Payout (₹)</label>
                 <input type="number" id="adm-driver-payment" class="form-control-styled" min="0" value="0" placeholder="e.g. 2500">
               </div>
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Payout Status</label>
                 <select id="adm-driver-pay-status" class="form-control-styled">
                   <option value="Pending">Pending Payment</option>
                   <option value="Paid">Paid to Driver</option>
                 </select>
               </div>
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Settlement Mode</label>
-                <select id="adm-driver-pay-mode" class="form-control-styled">
+                <select id="adm-driver-pay-mode" class="form-control-styled" onchange="togglePayRefFields()">
                   <option value="Online">Online (UPI/Bank)</option>
                   <option value="Cash">Offline (Cash)</option>
                 </select>
               </div>
             </div>
-            <p style="font-size: 0.72rem; color: var(--text-sub); margin-top: 4px;">Driver can only view their payout amount, not the customer total.</p>
+            <div class="form-group-field" id="adm-driver-txn-group" style="margin-top: 8px; margin-bottom: 0;">
+              <label><i class="ph-bold ph-hash"></i> Driver Payout Online Ref / UTR No.</label>
+              <input type="text" id="adm-driver-pay-txn" class="form-control-styled" placeholder="e.g. Driver UPI / IMPS UTR Reference">
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-sub); margin-top: 4px; margin-bottom: 0;">Driver can only view their payout amount, not the customer total.</p>
           </div>
 
-          <!-- Fleet Partner Payout Section -->
-          <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 12px 14px; margin-top: 0.75rem;">
+          <!-- SECTION 3: Fleet Partner Payout Section -->
+          <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 12px 14px;">
             <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--green); margin-bottom: 8px;">
-              <i class="ph-bold ph-car"></i> Fleet Partner (Vehicle Vendor) Payout
+              <i class="ph-bold ph-car"></i> 3. Fleet Partner (Vehicle Vendor) Payout
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Car Owner / Partner</label>
                 <input type="text" id="adm-fleet-owner" class="form-control-styled" placeholder="e.g. Biswajit Kalita">
               </div>
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Owner Gmail / Email</label>
                 <input type="email" id="adm-fleet-email" class="form-control-styled" placeholder="partner@gmail.com">
               </div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Total Trip Money (₹)</label>
                 <input type="number" id="adm-fleet-payment" class="form-control-styled" min="0" value="0" placeholder="e.g. 3000">
               </div>
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Payout Status</label>
                 <select id="adm-fleet-pay-status" class="form-control-styled">
                   <option value="Pending">Pending Payment</option>
                   <option value="Paid">Paid to Fleet</option>
                 </select>
               </div>
-              <div class="form-group-field">
+              <div class="form-group-field" style="margin-bottom: 0;">
                 <label>Settlement Mode</label>
-                <select id="adm-fleet-pay-mode" class="form-control-styled">
+                <select id="adm-fleet-pay-mode" class="form-control-styled" onchange="togglePayRefFields()">
                   <option value="Online">Online (UPI/Bank)</option>
                   <option value="Cash">Offline (Cash)</option>
                 </select>
               </div>
             </div>
-            <p style="font-size: 0.72rem; color: var(--text-sub); margin-top: 4px;">Agreed vehicle payout for this journey.</p>
+            <div class="form-group-field" id="adm-fleet-txn-group" style="margin-top: 8px; margin-bottom: 0;">
+              <label><i class="ph-bold ph-hash"></i> Fleet Payout Online Ref / UTR No.</label>
+              <input type="text" id="adm-fleet-pay-txn" class="form-control-styled" placeholder="e.g. Fleet Partner Bank / UPI UTR Reference">
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-sub); margin-top: 4px; margin-bottom: 0;">Agreed vehicle payout for this journey.</p>
           </div>
 
           <!-- Total Calculation Banner -->
-          <div style="background: #F8FAFC; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px 16px; margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: #F8FAFC; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; margin: 0;">
             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-sub);">Calculated Total:</span>
             <span id="adm-calc-total" style="font-size: 1.35rem; font-weight: 800; color: var(--green);">₹0.00</span>
           </div>
         </div>
 
-        <div class="modal-footer">
+        <div class="modal-footer" style="flex-shrink: 0; padding: 0.9rem 1.5rem; background: #F8FAFC; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px;">
           <button type="button" class="btn-row-action" onclick="closeAdminCompleteModal()">Cancel</button>
           <button type="submit" class="btn-primary-action"><i class="ph-bold ph-check"></i> Complete & Generate Invoice</button>
         </div>
@@ -2413,8 +2451,11 @@
 
             <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:1rem; border-radius:10px;">
               <h4 style="font-size:0.78rem; text-transform:uppercase; color:var(--green-dark); margin-bottom:0.5rem;">Financials</h4>
-              <p style="font-size:0.85rem; margin:3px 0;"><strong>Payment Method:</strong> <span style="text-transform:uppercase; font-weight:700;">${booking.paymentMethod || 'Flexible'}</span></p>
+              <p style="font-size:0.85rem; margin:3px 0;"><strong>Customer Mode:</strong> <span style="text-transform:uppercase; font-weight:700;">${booking.customerPayMode || booking.paymentMethod || 'Online'}</span></p>
+              ${(booking.customerPayTxn || booking.paymentTxn) ? `<p style="font-size:0.82rem; margin:3px 0;"><strong>Customer Ref/UTR:</strong> <code style="color:var(--green); font-weight:700; background:#E2E8F0; padding:2px 6px; border-radius:4px;">${booking.customerPayTxn || booking.paymentTxn}</code></p>` : ''}
               <p style="font-size:0.85rem; margin:3px 0;"><strong>Total Fare:</strong> <span style="font-size:1.1rem; font-weight:800; color:var(--green-mid);">₹${Number(booking.totalAmount || (booking.invoice ? booking.invoice.totalAmount : 0) || 0).toLocaleString('en-IN')}</span></p>
+              ${Number(booking.driverPayment || 0) > 0 ? `<p style="font-size:0.82rem; margin:3px 0; color:var(--orange-dark);"><strong>Driver Payout:</strong> ₹${Number(booking.driverPayment).toLocaleString('en-IN')} (${booking.driverPayStatus || 'Pending'}${booking.driverPayTxn ? ` • Ref: ${booking.driverPayTxn}` : ''})</p>` : ''}
+              ${Number(booking.fleetPayment || 0) > 0 ? `<p style="font-size:0.82rem; margin:3px 0; color:var(--green);"><strong>Fleet Payout:</strong> ₹${Number(booking.fleetPayment).toLocaleString('en-IN')} (${booking.fleetPayStatus || 'Pending'}${booking.fleetPayTxn ? ` • Ref: ${booking.fleetPayTxn}` : ''})</p>` : ''}
               ${booking.invoice ? `<a href="invoice.html?id=${booking.id}" target="_blank" class="btn-row-action" style="margin-top:6px; display:inline-flex;"><i class="ph-bold ph-receipt"></i> Official Invoice</a>` : ''}
             </div>
           </div>
@@ -2466,11 +2507,26 @@
       document.getElementById('adm-extra-charges').value = 0;
       document.getElementById('adm-toll-charges').value = 0;
       document.getElementById('adm-discount').value = 0;
-      document.getElementById('adm-driver-payment').value = booking.driverPayment || Math.round((booking.baseAmount || defaultBase) * 0.7);
-      document.getElementById('adm-driver-pay-status').value = booking.driverPayStatus || 'Pending';
+
+      // 1. Customer Payment
+      const custPayStatusEl = document.getElementById('adm-pay-status');
+      if (custPayStatusEl) custPayStatusEl.value = (booking.paymentStatus === 'Pending Settlement' ? 'Pending Settlement' : 'Paid');
+      const custModeEl = document.getElementById('adm-cust-pay-mode');
+      if (custModeEl) custModeEl.value = booking.customerPayMode || booking.paymentMode || 'Online';
+      const custTxnEl = document.getElementById('adm-cust-pay-txn');
+      if (custTxnEl) custTxnEl.value = booking.customerPayTxn || booking.paymentTxn || '';
+
+      // 2. Driver Payout
+      const drvPaymentEl = document.getElementById('adm-driver-payment');
+      if (drvPaymentEl) drvPaymentEl.value = booking.driverPayment || Math.round((booking.baseAmount || defaultBase) * 0.7);
+      const drvStatusEl = document.getElementById('adm-driver-pay-status');
+      if (drvStatusEl) drvStatusEl.value = booking.driverPayStatus || 'Pending';
       const drvModeEl = document.getElementById('adm-driver-pay-mode');
       if (drvModeEl) drvModeEl.value = booking.driverPayMode || 'Online';
+      const drvTxnEl = document.getElementById('adm-driver-pay-txn');
+      if (drvTxnEl) drvTxnEl.value = booking.driverPayTxn || '';
 
+      // 3. Fleet Partner Payout
       const fltOwnerEl = document.getElementById('adm-fleet-owner');
       if (fltOwnerEl) fltOwnerEl.value = booking.fleetPartnerName || '';
       const fltEmailEl = document.getElementById('adm-fleet-email');
@@ -2481,11 +2537,37 @@
       if (fltPayStatusEl) fltPayStatusEl.value = booking.fleetPayStatus || 'Pending';
       const fltPayModeEl = document.getElementById('adm-fleet-pay-mode');
       if (fltPayModeEl) fltPayModeEl.value = booking.fleetPayMode || 'Online';
+      const fltTxnEl = document.getElementById('adm-fleet-pay-txn');
+      if (fltTxnEl) fltTxnEl.value = booking.fleetPayTxn || '';
 
       document.getElementById('adm-notes').value = booking.details ? `Completed trip: ${booking.details}` : 'Thank you for choosing RhinoVoyage!';
 
+      togglePayRefFields();
       recalcAdminInvoice();
       document.getElementById('adminCompleteTripModal').classList.add('open');
+    }
+
+    function togglePayRefFields() {
+      // 1. Customer Payment Ref
+      const custModeEl = document.getElementById('adm-cust-pay-mode');
+      const custTxnGroup = document.getElementById('adm-cust-txn-group');
+      if (custTxnGroup && custModeEl) {
+        custTxnGroup.style.display = (custModeEl.value === 'Online') ? 'block' : 'none';
+      }
+
+      // 2. Driver Payout Ref
+      const drvModeEl = document.getElementById('adm-driver-pay-mode');
+      const drvTxnGroup = document.getElementById('adm-driver-txn-group');
+      if (drvTxnGroup && drvModeEl) {
+        drvTxnGroup.style.display = (drvModeEl.value === 'Online') ? 'block' : 'none';
+      }
+
+      // 3. Fleet Payout Ref
+      const fltModeEl = document.getElementById('adm-fleet-pay-mode');
+      const fltTxnGroup = document.getElementById('adm-fleet-txn-group');
+      if (fltTxnGroup && fltModeEl) {
+        fltTxnGroup.style.display = (fltModeEl.value === 'Online') ? 'block' : 'none';
+      }
     }
 
     function closeAdminCompleteModal() {
@@ -2511,15 +2593,21 @@
       const tollCharges = Number(document.getElementById('adm-toll-charges').value || 0);
       const discount = Number(document.getElementById('adm-discount').value || 0);
       const paymentStatus = document.getElementById('adm-pay-status').value || 'Paid';
+
+      const customerPayMode = document.getElementById('adm-cust-pay-mode') ? document.getElementById('adm-cust-pay-mode').value : 'Online';
+      const customerPayTxn = (customerPayMode === 'Online' && document.getElementById('adm-cust-pay-txn')) ? document.getElementById('adm-cust-pay-txn').value.trim() : '';
+
       const driverPayment = Number(document.getElementById('adm-driver-payment').value || 0);
       const driverPayStatus = document.getElementById('adm-driver-pay-status').value || 'Pending';
       const driverPayMode = document.getElementById('adm-driver-pay-mode') ? document.getElementById('adm-driver-pay-mode').value : 'Online';
+      const driverPayTxn = (driverPayMode === 'Online' && document.getElementById('adm-driver-pay-txn')) ? document.getElementById('adm-driver-pay-txn').value.trim() : '';
 
       const fleetPartnerName = document.getElementById('adm-fleet-owner') ? document.getElementById('adm-fleet-owner').value.trim() : '';
       const fleetPartnerEmail = document.getElementById('adm-fleet-email') ? document.getElementById('adm-fleet-email').value.trim() : '';
       const fleetPayment = document.getElementById('adm-fleet-payment') ? Number(document.getElementById('adm-fleet-payment').value || 0) : 0;
       const fleetPayStatus = document.getElementById('adm-fleet-pay-status') ? document.getElementById('adm-fleet-pay-status').value : 'Pending';
       const fleetPayMode = document.getElementById('adm-fleet-pay-mode') ? document.getElementById('adm-fleet-pay-mode').value : 'Online';
+      const fleetPayTxn = (fleetPayMode === 'Online' && document.getElementById('adm-fleet-pay-txn')) ? document.getElementById('adm-fleet-pay-txn').value.trim() : '';
 
       const notes = document.getElementById('adm-notes').value || '';
 
@@ -2533,8 +2621,10 @@
           },
           body: JSON.stringify({ 
             baseAmount, extraKmCharges, tollCharges, discount, paymentStatus, 
-            driverPayment, driverPayStatus, driverPayMode,
-            fleetPayment, fleetPayStatus, fleetPayMode, fleetPartnerName, fleetPartnerEmail,
+            customerPayMode, customerPayTxn,
+            paymentMode: customerPayMode, paymentTxn: customerPayTxn,
+            driverPayment, driverPayStatus, driverPayMode, driverPayTxn,
+            fleetPayment, fleetPayStatus, fleetPayMode, fleetPayTxn, fleetPartnerName, fleetPartnerEmail,
             notes 
           })
         });

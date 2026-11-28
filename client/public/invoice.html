@@ -477,6 +477,10 @@
         <span>Payment Method:</span>
         <span id="custPayMethod" style="text-transform: uppercase;">UPI / Cash</span>
       </div>
+      <div class="info-row" id="rowCustPayTxn" style="display: none;">
+        <span>Txn / Ref No:</span>
+        <span id="custPayTxn" style="font-family: monospace; font-weight: 700; color: var(--navy); word-break: break-all;"></span>
+      </div>
     </div>
 
     <div>
@@ -642,7 +646,16 @@
       document.getElementById('custName').innerText = booking.name || (customerUser ? customerUser.name : 'Traveler');
       document.getElementById('custPhone').innerText = booking.phone || (customerUser ? customerUser.phone : 'N/A');
       document.getElementById('custEmail').innerText = (customerUser ? customerUser.email : 'Registered Guest');
-      document.getElementById('custPayMethod').innerText = (invoice.paymentMethod || booking.paymentMethod || 'UPI / Cash');
+      
+      const payTxn = (invoice && invoice.paymentTxn) || booking.paymentTxn || booking.customerPayTxn || '';
+      document.getElementById('custPayMethod').innerText = (invoice && invoice.paymentMethod) || booking.paymentMethod || booking.customerPayMode || 'UPI / Cash';
+      if (payTxn) {
+        const txnRow = document.getElementById('rowCustPayTxn');
+        if (txnRow) {
+          txnRow.style.display = 'flex';
+          document.getElementById('custPayTxn').innerText = payTxn;
+        }
+      }
 
       // Journey
       const tripDate = new Date(booking.pickupDate).toLocaleDateString('en-US', {
