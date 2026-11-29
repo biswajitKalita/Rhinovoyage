@@ -1,0 +1,71 @@
+[
+  {
+    "id": "fleet_sedan",
+    "key": "Sedan",
+    "name": "Sedan Rental",
+    "displayName": "SEDAN",
+    "subtitle": "Swift Dzire, Honda Amaze or similar",
+    "basePrice": 2800,
+    "priceDisplay": "Starting ₹2,800/day",
+    "image": "./sedan.png",
+    "seats": "4+1 Seats",
+    "status": "Available",
+    "features": [
+      "Air Conditioned",
+      "Spacious Boot Space",
+      "Expert Chauffeur"
+    ]
+  },
+  {
+    "id": "fleet_luxury",
+    "key": "Luxury",
+    "name": "Luxury Sedan Rental",
+    "displayName": "LUXURY",
+    "subtitle": "Audi, BMW, Fortuner or similar",
+    "basePrice": 8500,
+    "priceDisplay": "Starting ₹8,500/day",
+    "image": "./luxury.png",
+    "seats": "4-7 Seats",
+    "status": "Available",
+    "features": [
+      "Premium Leather Interior",
+      "Panoramic Comfort",
+      "Executive Chauffeur"
+    ],
+    "updatedAt": "2026-11-29T10:47:38.763Z"
+  },
+  {
+    "id": "fleet_suv",
+    "key": "SUV",
+    "name": "SUV / MUV Rental",
+    "displayName": "SUV / MUV",
+    "subtitle": "Innova Crysta, Ertiga or similar",
+    "basePrice": 4500,
+    "priceDisplay": "Starting ₹4,500/day",
+    "image": "./suv.png",
+    "seats": "6-7 Seats",
+    "status": "Available",
+    "features": [
+      "High Ground Clearance",
+      "Hill Travel Ready",
+      "Spacious Luggage Rack"
+    ]
+  },
+  {
+    "id": "fleet_bus",
+    "key": "Bus",
+    "name": "Bus / Tempo Traveller Rental",
+    "displayName": "BUS / TEMPO",
+    "subtitle": "Tempo Traveller / Mini Bus (13-26 Seats)",
+    "basePrice": 12000,
+    "priceDisplay": "Starting ₹12,000/day",
+    "image": "./bus.png",
+    "seats": "13-26 Seats",
+    "status": "Available",
+    "features": [
+      "Group Touring",
+      "Pushback Reclining Seats",
+      "Experienced Highway Captain"
+    ]
+  }
+]

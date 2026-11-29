@@ -1116,24 +1116,27 @@
       }
 
       filtered.forEach(pkg => {
+        const isUnavailable = (pkg.status === 'Not Available');
         const card = document.createElement('div');
-        card.className = `pkg-card ${pkg.badge ? 'featured' : ''}`;
+        card.className = `pkg-card ${pkg.badge ? 'featured' : ''} ${isUnavailable ? 'pkg-unavailable' : ''}`;
 
         // Determine badge color style
         let badgeStyle = 'background: var(--orange);';
-        if (pkg.badge === 'Best Seller') badgeStyle = 'background: #C4511A;';
+        if (isUnavailable) badgeStyle = 'background: #DC2626; color: #FFF; font-weight: 800;';
+        else if (pkg.badge === 'Best Seller') badgeStyle = 'background: #C4511A;';
         else if (pkg.badge === 'Scenic') badgeStyle = 'background: var(--green-mid);';
         else if (pkg.badge === 'International') badgeStyle = 'background: #5c3b99;';
         else if (pkg.badge === 'Wilderness') badgeStyle = 'background: #2b5c8f;';
         else if (pkg.badge === 'Explorer') badgeStyle = 'background: #c27d38;';
 
-        const includesHtml = pkg.includes.map(inc => `<div class="pkg-inc-item">${inc}</div>`).join('');
+        const includesHtml = (pkg.includes || []).map(inc => `<div class="pkg-inc-item">${inc}</div>`).join('');
         const imgUrl = packageImages[pkg.key] || './sivadol.jpg';
+        const displayBadge = isUnavailable ? 'NOT AVAILABLE' : pkg.badge;
 
         card.innerHTML = `
-        <div class="pkg-visual" style="background-image: url('${imgUrl}');"></div>
+        <div class="pkg-visual" style="background-image: url('${imgUrl}'); ${isUnavailable ? 'filter: grayscale(40%);' : ''}"></div>
         <div class="pkg-card-overlay"></div>
-        ${pkg.badge ? `<div class="pkg-badge" style="${badgeStyle}">${pkg.badge}</div>` : ''}
+        ${displayBadge ? `<div class="pkg-badge" style="${badgeStyle}">${displayBadge}</div>` : ''}
         <div class="pkg-card-content">
           <div class="pkg-location">
             <h3>${pkg.title.split(' (')[0]}</h3>
@@ -1142,7 +1145,7 @@
           <div class="pkg-hover-details">
             <div class="pkg-meta">
               <div class="pkg-meta-item">⏳ ${pkg.duration}</div>
-              <div class="pkg-meta-item">🚙 ${pkg.vehicle.split(' / ')[0]}</div>
+              <div class="pkg-meta-item">🚙 ${String(pkg.vehicle || 'SUV').split(' / ')[0]}</div>
             </div>
             <div class="pkg-includes-mini">
               ${includesHtml}
@@ -1153,7 +1156,7 @@
                 <div class="amount">${pkg.price}</div>
                 <div class="per">/ per person</div>
               </div>
-              <a href="./itinerary.html?package=${encodeURIComponent(pkg.key)}" class="btn-pkg">View Itinerary</a>
+              <a href="./itinerary.html?package=${encodeURIComponent(pkg.key)}" class="btn-pkg">${isUnavailable ? 'View Details' : 'View Itinerary'}</a>
             </div>
           </div>
         </div>
@@ -1512,9 +1515,15 @@
 
       selector.innerHTML = '';
       packagesData.forEach(pkg => {
+        const isUnavailable = (pkg.status === 'Not Available');
         const option = document.createElement('option');
         option.value = pkg.key;
-        option.textContent = `${pkg.title.split(' (')[0]} (${pkg.duration})`;
+        if (isUnavailable) {
+          option.disabled = true;
+          option.textContent = `${pkg.title.split(' (')[0]} (${pkg.duration}) — [SOLD OUT / NOT AVAILABLE]`;
+        } else {
+          option.textContent = `${pkg.title.split(' (')[0]} (${pkg.duration}) — ${pkg.price}`;
+        }
         selector.appendChild(option);
       });
     }
@@ -1687,38 +1696,103 @@
     // Initialize fields for default choice (Car Rental)
     updateFormFields('car_rental');
 
-    // Initialize packages display and select dropdown
-    populatePackageSelect();
-    renderPackages();
-    resetFleetSliderPosition();
-    resetTestiSliderPosition();
+    // --------------------------------------------------------------------------
+    // DYNAMIC FLEET CATEGORIES & LIVE CATALOG SYNC
+    // --------------------------------------------------------------------------
+    let liveFleetCategories = [
+      { key: 'Sedan', displayName: 'SEDAN', name: 'Sedan Rental', image: './sedan.png', status: 'Available', priceDisplay: 'Starting ₹2,800/day', subtitle: 'Swift Dzire or similar' },
+      { key: 'Luxury', displayName: 'LUXURY', name: 'Luxury Sedan Rental', image: './luxury.png', status: 'Available', priceDisplay: 'Starting ₹8,500/day', subtitle: 'Audi, BMW, Fortuner or similar' },
+      { key: 'SUV', displayName: 'SUV', name: 'SUV / MUV Rental', image: './suv.png', status: 'Available', priceDisplay: 'Starting ₹4,500/day', subtitle: 'Innova Crysta, Ertiga or similar' },
+      { key: 'Bus', displayName: 'BUS', name: 'Bus / Tempo Traveller Rental', image: './bus.png', status: 'Available', priceDisplay: 'Starting ₹12,000/day', subtitle: 'Tempo Traveller / Mini Bus' }
+    ];
 
-    // Auto-select package if redirected from details page
-    const urlParams = new URLSearchParams(window.location.search);
-    const bookPkg = urlParams.get('bookPackage');
-    if (bookPkg) {
-      setTimeout(() => {
-        selectPackage(decodeURIComponent(bookPkg));
-      }, 100);
+    function renderFleetCategories() {
+      const container = document.getElementById('fleet-container');
+      if (!container) return;
+
+      container.innerHTML = '';
+      liveFleetCategories.forEach(cat => {
+        const isAvailable = (cat.status || 'Available') === 'Available';
+        const card = document.createElement('div');
+        card.className = `category-card ${isAvailable ? '' : 'unavailable-cat'}`;
+        card.onclick = () => selectCarCategory(cat.key || cat.displayName);
+
+        card.innerHTML = `
+          <img src="${cat.image || './luxury.png'}" alt="${cat.displayName} Category" style="${isAvailable ? '' : 'filter: grayscale(40%);'}">
+          <div class="category-overlay">
+            ${isAvailable 
+              ? `<span class="btn-book-now">BOOK NOW</span>`
+              : `<span class="btn-book-now" style="background: #DC2626 !important; color: #FFFFFF !important; font-weight: 800; border: none; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(220,38,38,0.4);">NOT AVAILABLE</span>`
+            }
+            <span class="category-name">${cat.displayName || cat.key}</span>
+            ${cat.priceDisplay ? `<span style="font-size: 0.72rem; color: rgba(255,255,255,0.9); font-weight: 700; margin-top: 3px; letter-spacing: 0.03em;">${cat.priceDisplay}</span>` : ''}
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      updateVehicleSelectOptions();
     }
 
-    // Tab switching
-    function switchTab(name, btn) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      btn.classList.add('active');
+    function updateVehicleSelectOptions() {
+      const selector = document.getElementById('vehicle_select');
+      if (!selector) return;
+
+      const currentVal = selector.value;
+      selector.innerHTML = '';
+
+      liveFleetCategories.forEach(cat => {
+        const isAvailable = (cat.status || 'Available') === 'Available';
+        const opt = document.createElement('option');
+        opt.value = cat.name || `${cat.displayName} Rental`;
+        opt.dataset.key = (cat.key || cat.displayName).toLowerCase();
+        opt.dataset.status = cat.status || 'Available';
+        if (!isAvailable) {
+          opt.disabled = true;
+          opt.textContent = `${cat.name || cat.displayName} (${cat.subtitle || ''}) — [NOT AVAILABLE / SOLD OUT]`;
+        } else {
+          opt.textContent = `${cat.name || cat.displayName} (${cat.subtitle || ''})`;
+        }
+        selector.appendChild(opt);
+      });
+
+      // Maintain selected value if valid and not disabled
+      let matched = false;
+      for (let opt of selector.options) {
+        if (!opt.disabled && (opt.value === currentVal || (opt.dataset.key && opt.dataset.key === currentVal.toLowerCase()))) {
+          opt.selected = true;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        const firstAvailable = Array.from(selector.options).find(o => !o.disabled);
+        if (firstAvailable) firstAvailable.selected = true;
+      }
     }
 
     // Category selection to populate form
     function selectCarCategory(categoryName) {
+      const cat = liveFleetCategories.find(c => 
+        (c.key && c.key.toLowerCase() === categoryName.toLowerCase()) || 
+        (c.displayName && c.displayName.toLowerCase() === categoryName.toLowerCase())
+      );
+
+      if (cat && (cat.status || '').toLowerCase() === 'not available') {
+        alert(`Notice: ${cat.displayName || categoryName} vehicles are currently not available in our fleet. Please choose another vehicle category (such as Sedan or SUV).`);
+        return;
+      }
+
       const selector = document.getElementById('vehicle_select');
       if (selector) {
         for (let i = 0; i < selector.options.length; i++) {
-          const optText = selector.options[i].text.toLowerCase();
-          const optVal = selector.options[i].value.toLowerCase();
-          const cat = categoryName.toLowerCase();
-          if (optText.includes(cat) || optVal.includes(cat)) {
+          const opt = selector.options[i];
+          if (opt.disabled) continue;
+          const optText = opt.text.toLowerCase();
+          const optVal = opt.value.toLowerCase();
+          const catLower = categoryName.toLowerCase();
+          if (optText.includes(catLower) || optVal.includes(catLower)) {
             selector.selectedIndex = i;
             break;
           }
@@ -1733,6 +1807,46 @@
       // Scroll smoothly to booking
       document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
     }
+
+    async function loadLiveCatalog() {
+      try {
+        const apiBase = (typeof window.getRhinoApiUrl === 'function') 
+          ? window.getRhinoApiUrl() 
+          : (window.API_BASE_URL || 'https://rhinovoyage.onrender.com/api');
+
+        const [pkgsRes, fleetRes] = await Promise.all([
+          fetch(`${apiBase}/catalog/packages`).catch(() => null),
+          fetch(`${apiBase}/catalog/fleet`).catch(() => null)
+        ]);
+
+        if (pkgsRes && pkgsRes.ok) {
+          const pData = await pkgsRes.json();
+          if (Array.isArray(pData.data) && pData.data.length > 0) {
+            packagesData = pData.data;
+            renderPackages();
+            populatePackageSelect();
+          }
+        }
+
+        if (fleetRes && fleetRes.ok) {
+          const fData = await fleetRes.json();
+          if (Array.isArray(fData.data) && fData.data.length > 0) {
+            liveFleetCategories = fData.data;
+            renderFleetCategories();
+          }
+        }
+      } catch (e) {
+        console.log('Live catalog load notice:', e.message);
+      }
+    }
+
+    // Initialize packages display and select dropdown
+    populatePackageSelect();
+    renderPackages();
+    renderFleetCategories();
+    loadLiveCatalog();
+    resetFleetSliderPosition();
+    resetTestiSliderPosition();
 
     // Service type selection
     function selectService(el) {

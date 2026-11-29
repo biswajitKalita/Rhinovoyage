@@ -569,6 +569,39 @@
       `;
       timelineContainer.appendChild(timelineItem);
     });
+
+    // Live sync price & availability from catalog
+    (async function syncLivePackageDetails() {
+      try {
+        const apiBase = (typeof window.getRhinoApiUrl === 'function') 
+          ? window.getRhinoApiUrl() 
+          : (window.API_BASE_URL || 'https://rhinovoyage.onrender.com/api');
+
+        const res = await fetch(`${apiBase}/catalog/packages/${encodeURIComponent(packageKey)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const livePkg = data.data;
+          if (livePkg && livePkg.price) {
+            activePackage.price = livePkg.price;
+            document.getElementById('sidebar-price').innerText = livePkg.price;
+            if (livePkg.duration) document.getElementById('sidebar-duration').innerText = livePkg.duration;
+            if (livePkg.vehicle) document.getElementById('sidebar-vehicle').innerText = livePkg.vehicle;
+
+            if (livePkg.status === 'Not Available') {
+              const bookBtn = document.querySelector('.btn-book-tour');
+              if (bookBtn) {
+                bookBtn.innerText = 'Currently Sold Out / Unavailable';
+                bookBtn.style.background = '#94A3B8';
+                bookBtn.style.cursor = 'not-allowed';
+                bookBtn.onclick = (e) => { e.preventDefault(); alert('This tour package is currently unavailable for booking. Please explore our other active packages.'); };
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.log('Live itinerary price sync notice:', e.message);
+      }
+    })();
   }
 
   function bookThisTour() {

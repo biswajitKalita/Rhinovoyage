@@ -846,6 +846,45 @@
       margin-bottom: 0.5rem;
     }
 
+    /* Quick Price Buttons & Catalog Styles */
+    .btn-quick-price {
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      color: var(--text-main);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-quick-price:hover {
+      background: var(--green);
+      color: #FFFFFF;
+      border-color: var(--green);
+    }
+    .catalog-vehicle-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .catalog-vehicle-card:hover {
+      box-shadow: var(--shadow-card);
+      border-color: #CBD5E1;
+    }
+    .catalog-vehicle-card.unavailable {
+      background: #FFFBFB;
+      border-color: #FECACA;
+    }
+
     /* License Plate Badge */
     .plate-badge {
       display: inline-block;
@@ -1158,6 +1197,10 @@
       <button class="tab-btn active" id="tab-bookings-btn" onclick="switchTab('bookings')">
         <i class="ph-bold ph-calendar"></i> Bookings & Trips
         <span class="tab-count-badge" id="badge-bookings-count">0</span>
+      </button>
+      <button class="tab-btn" id="tab-catalog-btn" onclick="switchTab('catalog')">
+        <i class="ph-bold ph-compass"></i> Trips & Vehicle Catalog
+        <span class="tab-count-badge" id="badge-catalog-count">0</span>
       </button>
       <button class="tab-btn" id="tab-drivers-btn" onclick="switchTab('drivers')">
         <i class="ph-bold ph-steering-wheel"></i> Driver Partners
@@ -1488,6 +1531,126 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- PANEL 6: TRIPS & VEHICLE CATALOG MANAGEMENT -->
+    <div class="dashboard-panel" id="catalog-section" style="display: none;">
+      <div class="panel-toolbar">
+        <div class="toolbar-title-group">
+          <h2><i class="ph-bold ph-compass"></i> Trips & Vehicle Catalog Control</h2>
+          <p>Live management of tour packages, pricing adjustments (increase/decrease), and fleet vehicle availability (e.g. mark Luxury, Sedan, SUV Available or Not Available).</p>
+        </div>
+        <div class="toolbar-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-primary-action" onclick="openAddPackageModal()">
+            <i class="ph-bold ph-plus-circle"></i> Add Tour Package
+          </button>
+          <button class="btn-row-action" onclick="fetchCatalog()">
+            <i class="ph-bold ph-arrows-clockwise"></i> Refresh Catalog
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Summary -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 1.25rem;">
+        <div style="background: white; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px;">
+          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Tour Packages Listed</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: var(--green);" id="metric-packages-count">0</div>
+          <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 2px;"><span id="metric-packages-active-count">0</span> currently Available</div>
+        </div>
+
+        <div style="background: white; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px;">
+          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Fleet Rental Categories</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: var(--navy);" id="metric-fleet-cats-count">0</div>
+          <div style="font-size: 0.72rem; color: var(--text-sub); margin-top: 2px;"><span id="metric-fleet-active-count">0</span> currently Available</div>
+        </div>
+
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 14px 16px;">
+          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #166534; margin-bottom: 4px;">Live Synchronization</div>
+          <div style="font-size: 1.15rem; font-weight: 800; color: #166534;">Instant Web Sync</div>
+          <div style="font-size: 0.72rem; color: #15803D; margin-top: 2px;">No coding needed • Updates public website in real-time</div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: FLEET VEHICLE AVAILABILITY & RATES -->
+      <div style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--green-dark); display: flex; align-items: center; gap: 8px;">
+              <i class="ph-bold ph-car"></i> 1. Rental Fleet Vehicle Availability & Base Rates
+            </h3>
+            <p style="font-size: 0.8rem; color: var(--text-sub); margin-top: 2px;">
+              Mark categories like <strong>Luxury</strong>, <strong>Sedan</strong>, or <strong>SUV</strong> as <em>Available</em> or <em>Not Available</em>. When marked "Not Available", the public website shows a sold-out notice and prevents bookings.
+            </p>
+          </div>
+          <button class="btn-row-action" onclick="openAddVehicleModal()">
+            <i class="ph-bold ph-plus"></i> Add Custom Vehicle Category
+          </button>
+        </div>
+
+        <div id="fleetCategoriesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+          <div style="padding: 2rem; text-align: center; color: var(--text-muted); grid-column: 1 / -1;">
+            <i class="ph ph-circle-notch ph-spin" style="font-size: 1.5rem;"></i>
+            <div style="margin-top: 8px;">Loading vehicle categories...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: TOUR PACKAGES / TRIPS CATALOG & PRICING -->
+      <div style="background: #FFFFFF; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--green-dark); display: flex; align-items: center; gap: 8px;">
+              <i class="ph-bold ph-map-trifold"></i> 2. Tour Packages & Trips List (Fully Editable & Pricing Controls)
+            </h3>
+            <p style="font-size: 0.8rem; color: var(--text-sub); margin-top: 2px;">
+              Easily increase or decrease prices, change tour details, days itinerary, or toggle package availability.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input type="text" id="catalog-pkg-search" placeholder="Search trips by title / region..." class="filter-control" style="max-width: 240px;" oninput="filterCatalogPackages()">
+            <select id="catalog-region-filter" class="filter-control" onchange="filterCatalogPackages()">
+              <option value="all">All Regions</option>
+              <option value="Assam">Assam</option>
+              <option value="Meghalaya">Meghalaya</option>
+              <option value="Arunachal">Arunachal</option>
+              <option value="Nagaland">Nagaland</option>
+              <option value="Sikkim">Sikkim</option>
+              <option value="Mizoram">Mizoram</option>
+              <option value="Tripura">Tripura</option>
+              <option value="Manipur">Manipur</option>
+            </select>
+            <select id="catalog-status-filter" class="filter-control" onchange="filterCatalogPackages()">
+              <option value="all">All Statuses</option>
+              <option value="Available">Available</option>
+              <option value="Not Available">Not Available</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive-container">
+          <table class="saas-table">
+            <thead>
+              <tr>
+                <th style="min-width: 200px;">Trip / Package Name</th>
+                <th>Region & Duration</th>
+                <th>Vehicle Allocated</th>
+                <th style="min-width: 230px;">Current Price (₹) & Quick Adjust</th>
+                <th>Availability</th>
+                <th style="min-width: 130px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="catalogPackagesTableBody">
+              <tr>
+                <td colspan="6" class="empty-state-cell">
+                  <div class="empty-state-icon"><i class="ph ph-circle-notch ph-spin"></i></div>
+                  <div>Loading catalog packages...</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -1958,6 +2121,148 @@
         <div class="modal-footer">
           <button type="button" class="btn-row-action" onclick="closeFleetPayoutModal()">Cancel</button>
           <button type="submit" class="btn-primary-action"><i class="ph-bold ph-check"></i> Save Fleet Payout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODALS: TOUR PACKAGE EDIT / ADD
+       ========================================================================== -->
+  <div class="modal-overlay" id="catalogPackageModal" onclick="if(event.target===this) closePackageModal();">
+    <div class="modal-box" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 id="packageModalTitle"><i class="ph-bold ph-map-trifold"></i> Edit Tour Package</h3>
+        <button class="btn-close-modal" onclick="closePackageModal()"><i class="ph-bold ph-x"></i></button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitPackageModalForm();">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="pkg-modal-id">
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Package Title / Name</label>
+              <input type="text" id="pkg-modal-title" required class="form-control-styled" placeholder="e.g. EXPLORE ASSAM">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Package Key / Slug</label>
+              <input type="text" id="pkg-modal-key" class="form-control-styled" placeholder="e.g. Explore Assam">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Price (₹)</label>
+              <input type="number" id="pkg-modal-price" required class="form-control-styled" min="0" placeholder="e.g. 16500">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Duration</label>
+              <input type="text" id="pkg-modal-duration" required class="form-control-styled" placeholder="e.g. 7 Days / 6 Nights">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Region</label>
+              <select id="pkg-modal-region" class="form-control-styled">
+                <option value="Assam">Assam</option>
+                <option value="Meghalaya">Meghalaya</option>
+                <option value="Arunachal">Arunachal</option>
+                <option value="Nagaland">Nagaland</option>
+                <option value="Sikkim">Sikkim</option>
+                <option value="Mizoram">Mizoram</option>
+                <option value="Tripura">Tripura</option>
+                <option value="Manipur">Manipur</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Vehicle Allocated</label>
+              <input type="text" id="pkg-modal-vehicle" class="form-control-styled" placeholder="e.g. SUV / Ertiga">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Badge Tag</label>
+              <input type="text" id="pkg-modal-badge" class="form-control-styled" placeholder="e.g. Best Seller, Eco-Tour">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Availability Status</label>
+              <select id="pkg-modal-status" class="form-control-styled">
+                <option value="Available">Available (Active)</option>
+                <option value="Not Available">Not Available (Sold Out)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group-field" style="margin-bottom: 0;">
+            <label>Key Inclusions / Highlights (Comma separated)</label>
+            <textarea id="pkg-modal-includes" class="form-control-styled" rows="3" placeholder="e.g. Kaziranga Safari, Brahmaputra Cruise, Majuli Island Satra Heritage"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-row-action" onclick="closePackageModal()">Cancel</button>
+          <button type="submit" class="btn-primary-action"><i class="ph-bold ph-check"></i> Save Package Details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODALS: FLEET VEHICLE CATEGORY EDIT / ADD
+       ========================================================================== -->
+  <div class="modal-overlay" id="catalogVehicleModal" onclick="if(event.target===this) closeVehicleModal();">
+    <div class="modal-box" style="max-width: 540px;">
+      <div class="modal-header">
+        <h3 id="vehicleModalTitle"><i class="ph-bold ph-car"></i> Edit Vehicle Category</h3>
+        <button class="btn-close-modal" onclick="closeVehicleModal()"><i class="ph-bold ph-x"></i></button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitVehicleModalForm();">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="veh-modal-id">
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Display Name</label>
+              <input type="text" id="veh-modal-name" required class="form-control-styled" placeholder="e.g. LUXURY">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Category Key</label>
+              <input type="text" id="veh-modal-key" required class="form-control-styled" placeholder="e.g. Luxury">
+            </div>
+          </div>
+
+          <div class="form-group-field" style="margin-bottom: 0;">
+            <label>Subtitle / Example Car Models</label>
+            <input type="text" id="veh-modal-subtitle" required class="form-control-styled" placeholder="e.g. Audi, BMW, Fortuner or similar">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Starting Base Rate (₹/day)</label>
+              <input type="number" id="veh-modal-price" required class="form-control-styled" min="0" placeholder="e.g. 8500">
+            </div>
+            <div class="form-group-field" style="margin-bottom: 0;">
+              <label>Seating Capacity</label>
+              <input type="text" id="veh-modal-seats" class="form-control-styled" placeholder="e.g. 4-7 Seats">
+            </div>
+          </div>
+
+          <div class="form-group-field" style="margin-bottom: 0;">
+            <label>Availability on Public Website</label>
+            <select id="veh-modal-status" class="form-control-styled">
+              <option value="Available">Available (Customers can book)</option>
+              <option value="Not Available">Not Available (Sold Out / Out of Service)</option>
+            </select>
+            <p style="font-size: 0.72rem; color: var(--text-sub); margin-top: 4px;">
+              Setting this to <strong>Not Available</strong> instantly marks this category as Unavailable on the booking form and car rental cards.
+            </p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-row-action" onclick="closeVehicleModal()">Cancel</button>
+          <button type="submit" class="btn-primary-action"><i class="ph-bold ph-check"></i> Save Vehicle Category</button>
         </div>
       </form>
     </div>
@@ -3945,24 +4250,28 @@
     // --------------------------------------------------------------------------
     function switchTab(tab) {
       const bSec = document.getElementById('bookings-section');
+      const catSec = document.getElementById('catalog-section');
       const dSec = document.getElementById('drivers-section');
       const cSec = document.getElementById('cars-section');
       const dpSec = document.getElementById('driver-payments-section');
       const fpSec = document.getElementById('fleet-payments-section');
 
       const bBtn = document.getElementById('tab-bookings-btn');
+      const catBtn = document.getElementById('tab-catalog-btn');
       const dBtn = document.getElementById('tab-drivers-btn');
       const cBtn = document.getElementById('tab-cars-btn');
       const dpBtn = document.getElementById('tab-driver-payments-btn');
       const fpBtn = document.getElementById('tab-fleet-payments-btn');
 
       if (bSec) bSec.style.display = 'none';
+      if (catSec) catSec.style.display = 'none';
       if (dSec) dSec.style.display = 'none';
       if (cSec) cSec.style.display = 'none';
       if (dpSec) dpSec.style.display = 'none';
       if (fpSec) fpSec.style.display = 'none';
 
       if (bBtn) bBtn.classList.remove('active');
+      if (catBtn) catBtn.classList.remove('active');
       if (dBtn) dBtn.classList.remove('active');
       if (cBtn) cBtn.classList.remove('active');
       if (dpBtn) dpBtn.classList.remove('active');
@@ -3971,6 +4280,10 @@
       if (tab === 'bookings') {
         if (bSec) bSec.style.display = 'block';
         if (bBtn) bBtn.classList.add('active');
+      } else if (tab === 'catalog') {
+        if (catSec) catSec.style.display = 'block';
+        if (catBtn) catBtn.classList.add('active');
+        fetchCatalog();
       } else if (tab === 'drivers') {
         if (dSec) dSec.style.display = 'block';
         if (dBtn) dBtn.classList.add('active');
@@ -4035,8 +4348,465 @@
       }
     }
 
+    // --------------------------------------------------------------------------
+    // 7. TRIPS & VEHICLE CATALOG MANAGEMENT
+    // --------------------------------------------------------------------------
+    let allCatalogPackages = [];
+    let allFleetCategories = [];
+
+    async function fetchCatalog() {
+      try {
+        const apiBase = getApi();
+        const [pkgsRes, fleetRes] = await Promise.all([
+          fetch(`${apiBase}/catalog/packages`),
+          fetch(`${apiBase}/catalog/fleet`)
+        ]);
+
+        if (pkgsRes.ok) {
+          const pkgsData = await pkgsRes.json();
+          allCatalogPackages = pkgsData.data || [];
+        }
+
+        if (fleetRes.ok) {
+          const fleetData = await fleetRes.json();
+          allFleetCategories = fleetData.data || [];
+        }
+
+        // Update metrics
+        const totalPkgs = allCatalogPackages.length;
+        const activePkgs = allCatalogPackages.filter(p => (p.status || 'Available') === 'Available').length;
+        const totalFleet = allFleetCategories.length;
+        const activeFleet = allFleetCategories.filter(f => (f.status || 'Available') === 'Available').length;
+
+        const mPkgCount = document.getElementById('metric-packages-count');
+        if (mPkgCount) mPkgCount.innerText = totalPkgs;
+        const mPkgAct = document.getElementById('metric-packages-active-count');
+        if (mPkgAct) mPkgAct.innerText = activePkgs;
+
+        const mFltCount = document.getElementById('metric-fleet-cats-count');
+        if (mFltCount) mFltCount.innerText = totalFleet;
+        const mFltAct = document.getElementById('metric-fleet-active-count');
+        if (mFltAct) mFltAct.innerText = activeFleet;
+
+        const bCatalogCount = document.getElementById('badge-catalog-count');
+        if (bCatalogCount) bCatalogCount.innerText = totalPkgs + totalFleet;
+
+        renderFleetCatalog(allFleetCategories);
+        filterCatalogPackages();
+      } catch (err) {
+        console.error('Catalog fetch error:', err);
+      }
+    }
+
+    // Render Fleet Vehicle Categories
+    function renderFleetCatalog(categories) {
+      const container = document.getElementById('fleetCategoriesGrid');
+      if (!container) return;
+
+      if (!categories || categories.length === 0) {
+        container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--text-muted);">No vehicle categories registered.</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      categories.forEach(cat => {
+        const isAvailable = (cat.status || 'Available') === 'Available';
+        const card = document.createElement('div');
+        card.className = `catalog-vehicle-card ${isAvailable ? '' : 'unavailable'}`;
+
+        card.innerHTML = `
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <div>
+                <span style="display: inline-block; background: #0F172A; color: #FFFFFF; font-weight: 800; font-size: 0.76rem; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.05em;">
+                  ${cat.displayName || cat.key}
+                </span>
+                <span style="font-size: 0.75rem; color: var(--text-sub); margin-left: 6px;">${cat.seats || ''}</span>
+              </div>
+              <span class="status-pill ${isAvailable ? 'completed' : 'cancelled'}" style="${isAvailable ? 'background:#ECFDF5; color:#065F46; font-weight:700;' : 'background:#FEF2F2; color:#B91C1C; font-weight:700;'}">
+                ${isAvailable ? '🟢 Available' : '🔴 Not Available'}
+              </span>
+            </div>
+
+            <p style="font-size: 0.82rem; color: var(--text-sub); margin: 4px 0 10px;">
+              ${cat.subtitle || 'Executive Fleet Vehicle'}
+            </p>
+
+            <div style="background: #F8FAFC; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <span style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block;">Base Daily Rate</span>
+                <strong style="font-size: 1.15rem; color: var(--green-mid);">${cat.priceDisplay || ('₹' + (cat.basePrice || 0) + '/day')}</strong>
+              </div>
+              <div style="display: flex; gap: 4px;">
+                <button class="btn-quick-price" title="Decrease ₹500" onclick="adjustFleetPrice('${cat.id}', -500)">- ₹500</button>
+                <button class="btn-quick-price" title="Increase ₹500" onclick="adjustFleetPrice('${cat.id}', 500)">+ ₹500</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 6px; border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+            <button class="btn-row-action ${isAvailable ? 'cancel' : 'approve'}" style="flex: 1;" onclick="toggleVehicleAvailability('${cat.id}')">
+              <i class="ph-bold ${isAvailable ? 'ph-prohibit' : 'ph-check'}"></i> ${isAvailable ? 'Set Not Available' : 'Set Available'}
+            </button>
+            <button class="btn-row-action" onclick="openEditVehicleModal('${cat.id}')">
+              <i class="ph-bold ph-pencil-simple"></i> Edit
+            </button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // Toggle Vehicle Availability (e.g. if Luxury is out of stock)
+    async function toggleVehicleAvailability(id) {
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/catalog/fleet/${id}/toggle`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to update vehicle availability.');
+
+        alert(data.message || 'Vehicle availability updated successfully!');
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Adjust Fleet Rate
+    async function adjustFleetPrice(id, change) {
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/catalog/fleet/${id}/price`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ change })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to adjust price.');
+
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Render Tour Packages Table
+    function renderCatalogPackages(packagesList) {
+      const tbody = document.getElementById('catalogPackagesTableBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      if (!packagesList || packagesList.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="empty-state-cell">
+              <div class="empty-state-icon"><i class="ph ph-magnifying-glass"></i></div>
+              <div>No tour packages found matching your criteria.</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      packagesList.forEach(pkg => {
+        const isAvailable = (pkg.status || 'Available') === 'Available';
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>
+            <div style="font-weight: 700; color: var(--green-dark);">${pkg.title}</div>
+            <div style="display: flex; gap: 5px; margin-top: 3px;">
+              ${pkg.badge ? `<span style="font-size: 0.68rem; font-weight: 700; background: #FFEDD5; color: #C2410C; padding: 1px 6px; border-radius: 4px;">${pkg.badge}</span>` : ''}
+              <span style="font-size: 0.72rem; color: var(--text-sub);">Key: ${pkg.key}</span>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight: 600;">${pkg.region || 'Assam'}</div>
+            <div style="font-size: 0.78rem; color: var(--text-sub);">⏳ ${pkg.duration || 'Flexible'}</div>
+          </td>
+          <td>
+            <div style="font-size: 0.85rem; font-weight: 600;">🚙 ${pkg.vehicle || 'Standard Car'}</div>
+          </td>
+          <td>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <span style="font-size: 1.15rem; font-weight: 800; color: var(--green-mid);">${pkg.price}</span>
+              <div style="display: flex; gap: 3px;">
+                <button class="btn-quick-price" title="Decrease ₹500" onclick="adjustPackagePrice('${pkg.id}', -500)">- ₹500</button>
+                <button class="btn-quick-price" title="Increase ₹500" onclick="adjustPackagePrice('${pkg.id}', 500)">+ ₹500</button>
+                <button class="btn-quick-price" title="Increase ₹1000" onclick="adjustPackagePrice('${pkg.id}', 1000)">+ ₹1K</button>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="status-pill ${isAvailable ? 'completed' : 'cancelled'}" style="${isAvailable ? 'background:#ECFDF5; color:#065F46; font-weight:700;' : 'background:#FEF2F2; color:#B91C1C; font-weight:700;'}">
+                ${isAvailable ? '🟢 Available' : '🔴 Not Available'}
+              </span>
+              <button class="btn-row-action" style="padding: 2px 6px; font-size: 0.72rem;" title="Toggle Availability" onclick="togglePackageAvailability('${pkg.id}')">
+                <i class="ph-bold ph-arrows-clockwise"></i>
+              </button>
+            </div>
+          </td>
+          <td>
+            <div style="display: flex; gap: 4px;">
+              <button class="btn-row-action" onclick="openEditPackageModal('${pkg.id}')" title="Edit Full Details">
+                <i class="ph-bold ph-pencil-simple"></i> Edit
+              </button>
+              <button class="btn-row-action delete" onclick="deleteCatalogPackage('${pkg.id}')" title="Delete Package">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Filter Packages in Admin Dashboard
+    function filterCatalogPackages() {
+      const searchVal = (document.getElementById('catalog-pkg-search') ? document.getElementById('catalog-pkg-search').value : '').toLowerCase().trim();
+      const regionVal = document.getElementById('catalog-region-filter') ? document.getElementById('catalog-region-filter').value : 'all';
+      const statusVal = document.getElementById('catalog-status-filter') ? document.getElementById('catalog-status-filter').value : 'all';
+
+      const filtered = allCatalogPackages.filter(p => {
+        const matchesSearch = !searchVal ||
+          (p.title || '').toLowerCase().includes(searchVal) ||
+          (p.key || '').toLowerCase().includes(searchVal) ||
+          (p.region || '').toLowerCase().includes(searchVal) ||
+          (p.vehicle || '').toLowerCase().includes(searchVal);
+
+        const matchesRegion = (regionVal === 'all') || ((p.region || '').toLowerCase() === regionVal.toLowerCase());
+        const curStatus = p.status || 'Available';
+        const matchesStatus = (statusVal === 'all') || (curStatus.toLowerCase() === statusVal.toLowerCase());
+
+        return matchesSearch && matchesRegion && matchesStatus;
+      });
+
+      renderCatalogPackages(filtered);
+    }
+
+    // Quick Adjust Package Price
+    async function adjustPackagePrice(id, change) {
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/catalog/packages/${id}/price`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ change })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to adjust price.');
+
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Toggle Package Availability
+    async function togglePackageAvailability(id) {
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/catalog/packages/${id}/toggle`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to toggle package status.');
+
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Delete Package
+    async function deleteCatalogPackage(id) {
+      if (!confirm('Are you sure you want to permanently delete this tour package?')) return;
+
+      try {
+        const apiBase = getApi();
+        const response = await fetch(`${apiBase}/catalog/packages/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to delete package.');
+
+        alert('Tour package deleted successfully.');
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Modal Handlers: Package
+    function openAddPackageModal() {
+      document.getElementById('packageModalTitle').innerHTML = '<i class="ph-bold ph-plus-circle"></i> Add New Tour Package';
+      document.getElementById('pkg-modal-id').value = '';
+      document.getElementById('pkg-modal-title').value = '';
+      document.getElementById('pkg-modal-key').value = '';
+      document.getElementById('pkg-modal-duration').value = '3 Days / 2 Nights';
+      document.getElementById('pkg-modal-price').value = '';
+      document.getElementById('pkg-modal-region').value = 'Assam';
+      document.getElementById('pkg-modal-vehicle').value = 'SUV / Ertiga';
+      document.getElementById('pkg-modal-badge').value = 'Popular';
+      document.getElementById('pkg-modal-status').value = 'Available';
+      document.getElementById('pkg-modal-includes').value = '';
+      document.getElementById('catalogPackageModal').classList.add('open');
+    }
+
+    function openEditPackageModal(id) {
+      const pkg = allCatalogPackages.find(p => p.id === id || p.key === id);
+      if (!pkg) return;
+
+      document.getElementById('packageModalTitle').innerHTML = '<i class="ph-bold ph-pencil-simple"></i> Edit Tour Package';
+      document.getElementById('pkg-modal-id').value = pkg.id;
+      document.getElementById('pkg-modal-title').value = pkg.title || '';
+      document.getElementById('pkg-modal-key').value = pkg.key || '';
+      document.getElementById('pkg-modal-duration').value = pkg.duration || '';
+      document.getElementById('pkg-modal-price').value = pkg.rawPrice || String(pkg.price || '').replace(/[^0-9]/g, '');
+      document.getElementById('pkg-modal-region').value = pkg.region || 'Assam';
+      document.getElementById('pkg-modal-vehicle').value = pkg.vehicle || '';
+      document.getElementById('pkg-modal-badge').value = pkg.badge || '';
+      document.getElementById('pkg-modal-status').value = pkg.status || 'Available';
+      document.getElementById('pkg-modal-includes').value = Array.isArray(pkg.includes) ? pkg.includes.join(', ') : (pkg.includes || '');
+      document.getElementById('catalogPackageModal').classList.add('open');
+    }
+
+    function closePackageModal() {
+      document.getElementById('catalogPackageModal').classList.remove('open');
+    }
+
+    async function submitPackageModalForm() {
+      const id = document.getElementById('pkg-modal-id').value;
+      const title = document.getElementById('pkg-modal-title').value.trim();
+      const key = document.getElementById('pkg-modal-key').value.trim() || title;
+      const duration = document.getElementById('pkg-modal-duration').value.trim();
+      const price = Number(document.getElementById('pkg-modal-price').value || 0);
+      const region = document.getElementById('pkg-modal-region').value;
+      const vehicle = document.getElementById('pkg-modal-vehicle').value.trim();
+      const badge = document.getElementById('pkg-modal-badge').value.trim();
+      const status = document.getElementById('pkg-modal-status').value;
+      const includesStr = document.getElementById('pkg-modal-includes').value;
+      const includes = includesStr.split(',').map(s => s.trim()).filter(Boolean);
+
+      try {
+        const apiBase = getApi();
+        const url = id ? `${apiBase}/catalog/packages/${id}` : `${apiBase}/catalog/packages`;
+        const method = id ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ title, key, duration, price, region, vehicle, badge, status, includes })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to save package.');
+
+        alert(data.message || 'Package saved successfully! 🎉');
+        closePackageModal();
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Modal Handlers: Vehicle Category
+    function openAddVehicleModal() {
+      document.getElementById('vehicleModalTitle').innerHTML = '<i class="ph-bold ph-plus"></i> Add Vehicle Category';
+      document.getElementById('veh-modal-id').value = '';
+      document.getElementById('veh-modal-name').value = '';
+      document.getElementById('veh-modal-key').value = '';
+      document.getElementById('veh-modal-subtitle').value = '';
+      document.getElementById('veh-modal-price').value = '';
+      document.getElementById('veh-modal-seats').value = '4-7 Seats';
+      document.getElementById('veh-modal-status').value = 'Available';
+      document.getElementById('catalogVehicleModal').classList.add('open');
+    }
+
+    function openEditVehicleModal(id) {
+      const cat = allFleetCategories.find(c => c.id === id || c.key === id);
+      if (!cat) return;
+
+      document.getElementById('vehicleModalTitle').innerHTML = '<i class="ph-bold ph-pencil-simple"></i> Edit Vehicle Category';
+      document.getElementById('veh-modal-id').value = cat.id;
+      document.getElementById('veh-modal-name').value = cat.displayName || cat.key || '';
+      document.getElementById('veh-modal-key').value = cat.key || '';
+      document.getElementById('veh-modal-subtitle').value = cat.subtitle || '';
+      document.getElementById('veh-modal-price').value = cat.basePrice || String(cat.priceDisplay || '').replace(/[^0-9]/g, '');
+      document.getElementById('veh-modal-seats').value = cat.seats || '';
+      document.getElementById('veh-modal-status').value = cat.status || 'Available';
+      document.getElementById('catalogVehicleModal').classList.add('open');
+    }
+
+    function closeVehicleModal() {
+      document.getElementById('catalogVehicleModal').classList.remove('open');
+    }
+
+    async function submitVehicleModalForm() {
+      const id = document.getElementById('veh-modal-id').value;
+      const displayName = document.getElementById('veh-modal-name').value.trim();
+      const key = document.getElementById('veh-modal-key').value.trim() || displayName;
+      const subtitle = document.getElementById('veh-modal-subtitle').value.trim();
+      const basePrice = Number(document.getElementById('veh-modal-price').value || 0);
+      const seats = document.getElementById('veh-modal-seats').value.trim();
+      const status = document.getElementById('veh-modal-status').value;
+
+      try {
+        const apiBase = getApi();
+        const url = id ? `${apiBase}/catalog/fleet/${id}` : `${apiBase}/catalog/fleet`;
+        const method = id ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ displayName, key, subtitle, basePrice, seats, status })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Failed to save vehicle category.');
+
+        alert(data.message || 'Vehicle category saved successfully! 🎉');
+        closeVehicleModal();
+        fetchCatalog();
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
     // Initialize data on load
     fetchAllBookings();
+    fetchCatalog();
   </script>
 
   <script src="./notifications.js"></script>

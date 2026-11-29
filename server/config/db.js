@@ -18,7 +18,9 @@ class DatabaseManager {
       users: path.join(DB_DIR, 'users.json'),
       bookings: path.join(DB_DIR, 'bookings.json'),
       notifications: path.join(DB_DIR, 'notifications.json'),
-      cars: path.join(DB_DIR, 'cars.json')
+      cars: path.join(DB_DIR, 'cars.json'),
+      packages: path.join(DB_DIR, 'packages.json'),
+      fleet_categories: path.join(DB_DIR, 'fleet_categories.json')
     };
 
     // Initialize files if they don't exist
@@ -29,7 +31,110 @@ class DatabaseManager {
       }
     });
 
+    this._seedLocalCatalog();
     this.connect();
+  }
+
+  _seedLocalCatalog() {
+    try {
+      // 1. Seed fleet categories if empty
+      const fleetCats = this._readJson('fleet_categories');
+      if (!fleetCats || fleetCats.length === 0) {
+        const defaultFleetCategories = [
+          {
+            id: 'fleet_sedan',
+            key: 'Sedan',
+            name: 'Sedan Rental',
+            displayName: 'SEDAN',
+            subtitle: 'Swift Dzire, Honda Amaze or similar',
+            basePrice: 2800,
+            priceDisplay: 'Starting ₹2,800/day',
+            image: './sedan.png',
+            seats: '4+1 Seats',
+            status: 'Available',
+            features: ['Air Conditioned', 'Spacious Boot Space', 'Expert Chauffeur']
+          },
+          {
+            id: 'fleet_luxury',
+            key: 'Luxury',
+            name: 'Luxury Sedan Rental',
+            displayName: 'LUXURY',
+            subtitle: 'Audi, BMW, Fortuner or similar',
+            basePrice: 8500,
+            priceDisplay: 'Starting ₹8,500/day',
+            image: './luxury.png',
+            seats: '4-7 Seats',
+            status: 'Available',
+            features: ['Premium Leather Interior', 'Panoramic Comfort', 'Executive Chauffeur']
+          },
+          {
+            id: 'fleet_suv',
+            key: 'SUV',
+            name: 'SUV / MUV Rental',
+            displayName: 'SUV / MUV',
+            subtitle: 'Innova Crysta, Ertiga or similar',
+            basePrice: 4500,
+            priceDisplay: 'Starting ₹4,500/day',
+            image: './suv.png',
+            seats: '6-7 Seats',
+            status: 'Available',
+            features: ['High Ground Clearance', 'Hill Travel Ready', 'Spacious Luggage Rack']
+          },
+          {
+            id: 'fleet_bus',
+            key: 'Bus',
+            name: 'Bus / Tempo Traveller Rental',
+            displayName: 'BUS / TEMPO',
+            subtitle: 'Tempo Traveller / Mini Bus (13-26 Seats)',
+            basePrice: 12000,
+            priceDisplay: 'Starting ₹12,000/day',
+            image: './bus.png',
+            seats: '13-26 Seats',
+            status: 'Available',
+            features: ['Group Touring', 'Pushback Reclining Seats', 'Experienced Highway Captain']
+          }
+        ];
+        this._writeJson('fleet_categories', defaultFleetCategories);
+      }
+
+      // 2. Seed packages if empty
+      const packages = this._readJson('packages');
+      if (!packages || packages.length === 0) {
+        let rawPkgs = [];
+        try {
+          const pkgFilePath = path.join(__dirname, '../../client/public/src/js/packages-data.js');
+          if (fs.existsSync(pkgFilePath)) {
+            rawPkgs = require(pkgFilePath);
+          }
+        } catch (e) {}
+
+        if (Array.isArray(rawPkgs) && rawPkgs.length > 0) {
+          const seededPkgs = rawPkgs.map((p, idx) => {
+            const rawPrice = parseInt(String(p.price || '').replace(/[^0-9]/g, ''), 10) || 0;
+            return {
+              id: `pkg_${p.key.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+              key: p.key,
+              title: p.title,
+              duration: p.duration,
+              price: p.price,
+              rawPrice,
+              vehicle: p.vehicle || 'SUV / Ertiga',
+              region: p.region || 'Assam',
+              badge: p.badge || 'Popular',
+              class: p.class || 'pkg-v1',
+              includes: p.includes || [],
+              days: p.days || [],
+              status: 'Available',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            };
+          });
+          this._writeJson('packages', seededPkgs);
+        }
+      }
+    } catch (e) {
+      console.warn('Local catalog seed notice:', e.message);
+    }
   }
 
   async connect() {
@@ -74,6 +179,26 @@ class DatabaseManager {
         if (jsonCars.length > 0) {
           await carCol.insertMany(jsonCars);
           console.log(`Synced ${jsonCars.length} initial cars to MongoDB.`);
+        }
+      }
+
+      // Seed tour packages if collection is empty
+      const pkgCol = this.getCollection('packages');
+      if (pkgCol && (await pkgCol.countDocuments()) === 0) {
+        const jsonPkgs = this._readJson('packages');
+        if (jsonPkgs.length > 0) {
+          await pkgCol.insertMany(jsonPkgs);
+          console.log(`Synced ${jsonPkgs.length} initial packages to MongoDB.`);
+        }
+      }
+
+      // Seed fleet categories if collection is empty
+      const fleetCol = this.getCollection('fleet_categories');
+      if (fleetCol && (await fleetCol.countDocuments()) === 0) {
+        const jsonFleet = this._readJson('fleet_categories');
+        if (jsonFleet.length > 0) {
+          await fleetCol.insertMany(jsonFleet);
+          console.log(`Synced ${jsonFleet.length} initial fleet categories to MongoDB.`);
         }
       }
     } catch (err) {

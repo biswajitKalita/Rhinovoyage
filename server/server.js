@@ -73,6 +73,7 @@ app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/cars', require('./routes/cars'));
+app.use('/api/catalog', require('./routes/catalog'));
 
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
