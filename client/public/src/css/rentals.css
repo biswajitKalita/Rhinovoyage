@@ -143,6 +143,45 @@
     letter-spacing: 1.5px;
 }
 
+/* Unavailable / Sold Out Category Styles */
+.category-card.unavailable-cat {
+    cursor: not-allowed !important;
+    border: 2px solid rgba(220, 38, 38, 0.4);
+    background: #1e1e1e;
+}
+
+.category-card.unavailable-cat:hover {
+    transform: none !important;
+    box-shadow: var(--shadow-sm) !important;
+}
+
+.category-card.unavailable-cat img {
+    filter: grayscale(90%) opacity(0.55) !important;
+}
+
+.category-card.unavailable-cat:hover img {
+    transform: none !important;
+}
+
+.category-card.unavailable-cat .category-overlay {
+    background: linear-gradient(to top, rgba(20, 5, 5, 0.96) 0%, rgba(20, 5, 5, 0.6) 70%, transparent 100%) !important;
+}
+
+.category-card.unavailable-cat .btn-book-now,
+.btn-unavailable {
+    background: #DC2626 !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    border: none !important;
+    letter-spacing: 0.5px !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.5) !important;
+    cursor: not-allowed !important;
+}
+
+.category-card.unavailable-cat:hover .btn-book-now {
+    background: #B91C1C !important;
+}
+
 /* Bottom CTA Banner */
 .rental-cta-bar {
     display: grid;

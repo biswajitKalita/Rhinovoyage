@@ -4358,18 +4358,20 @@
       try {
         const apiBase = getApi();
         const [pkgsRes, fleetRes] = await Promise.all([
-          fetch(`${apiBase}/catalog/packages`),
-          fetch(`${apiBase}/catalog/fleet`)
+          fetch(`${apiBase}/catalog/packages?_t=${Date.now()}`, { cache: 'no-store' }),
+          fetch(`${apiBase}/catalog/fleet?_t=${Date.now()}`, { cache: 'no-store' })
         ]);
 
         if (pkgsRes.ok) {
           const pkgsData = await pkgsRes.json();
           allCatalogPackages = pkgsData.data || [];
+          try { localStorage.setItem('rhino_packages_catalog', JSON.stringify(allCatalogPackages)); } catch(e){}
         }
 
         if (fleetRes.ok) {
           const fleetData = await fleetRes.json();
           allFleetCategories = fleetData.data || [];
+          try { localStorage.setItem('rhino_fleet_catalog', JSON.stringify(allFleetCategories)); } catch(e){}
         }
 
         // Update metrics
@@ -4472,6 +4474,12 @@
 
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Failed to update vehicle availability.');
+
+        const cat = allFleetCategories.find(c => c.id === id);
+        if (cat) {
+          cat.status = (cat.status === 'Available') ? 'Not Available' : 'Available';
+          try { localStorage.setItem('rhino_fleet_catalog', JSON.stringify(allFleetCategories)); } catch(e){}
+        }
 
         alert(data.message || 'Vehicle availability updated successfully!');
         fetchCatalog();

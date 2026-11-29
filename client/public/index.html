@@ -90,6 +90,40 @@
   <script src="./config.js?v=4.2"></script>
   <style>
     /* ========================================================
+       UNAVAILABLE / SOLD OUT FLEET CATEGORY STYLES
+    ======================================================== */
+    .category-card.unavailable-cat {
+      cursor: not-allowed !important;
+      border: 2px solid rgba(220, 38, 38, 0.45) !important;
+      background: #1e1e1e !important;
+    }
+    .category-card.unavailable-cat:hover {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    .category-card.unavailable-cat img {
+      filter: grayscale(90%) opacity(0.55) !important;
+    }
+    .category-card.unavailable-cat:hover img {
+      transform: none !important;
+    }
+    .category-card.unavailable-cat .category-overlay {
+      background: linear-gradient(to top, rgba(20, 5, 5, 0.96) 0%, rgba(20, 5, 5, 0.6) 70%, transparent 100%) !important;
+    }
+    .category-card.unavailable-cat .btn-book-now,
+    .btn-unavailable {
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      font-weight: 800 !important;
+      border: none !important;
+      letter-spacing: 0.5px !important;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.5) !important;
+      cursor: not-allowed !important;
+    }
+    .category-card.unavailable-cat:hover .btn-book-now {
+      background: #B91C1C !important;
+    }
+    /* ========================================================
        AUTHENTICATION REQUIRED NOTICE (PREMIUM LUXURY CARD)
     ======================================================== */
     .booking-login-banner {
@@ -642,10 +676,10 @@
             </div>
 
             <!-- Luxury -->
-            <div class="category-card" onclick="selectCarCategory('Luxury')">
-              <img src="./luxury.png" alt="Luxury Category">
+            <div class="category-card unavailable-cat" onclick="selectCarCategory('Luxury')">
+              <img src="./luxury.png" alt="Luxury Category" style="filter: grayscale(90%) opacity(0.55);">
               <div class="category-overlay">
-                <span class="btn-book-now">BOOK NOW</span>
+                <span class="btn-book-now btn-unavailable" style="background: #DC2626 !important; color: #FFFFFF !important; font-weight: 800; border: none; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(220,38,38,0.5); cursor: not-allowed;"><i style="font-style: normal; margin-right: 4px;">⛔</i> NOT AVAILABLE</span>
                 <span class="category-name">LUXURY</span>
               </div>
             </div>
@@ -1701,10 +1735,35 @@
     // --------------------------------------------------------------------------
     let liveFleetCategories = [
       { key: 'Sedan', displayName: 'SEDAN', name: 'Sedan Rental', image: './sedan.png', status: 'Available', priceDisplay: 'Starting ₹2,800/day', subtitle: 'Swift Dzire or similar' },
-      { key: 'Luxury', displayName: 'LUXURY', name: 'Luxury Sedan Rental', image: './luxury.png', status: 'Available', priceDisplay: 'Starting ₹8,500/day', subtitle: 'Audi, BMW, Fortuner or similar' },
+      { key: 'Luxury', displayName: 'LUXURY', name: 'Luxury Sedan Rental', image: './luxury.png', status: 'Not Available', priceDisplay: 'Starting ₹8,500/day', subtitle: 'Audi, BMW, Fortuner or similar' },
       { key: 'SUV', displayName: 'SUV', name: 'SUV / MUV Rental', image: './suv.png', status: 'Available', priceDisplay: 'Starting ₹4,500/day', subtitle: 'Innova Crysta, Ertiga or similar' },
       { key: 'Bus', displayName: 'BUS', name: 'Bus / Tempo Traveller Rental', image: './bus.png', status: 'Available', priceDisplay: 'Starting ₹12,000/day', subtitle: 'Tempo Traveller / Mini Bus' }
     ];
+
+    // Load instantly from localStorage if cached from admin session
+    try {
+      const cachedFleet = localStorage.getItem('rhino_fleet_catalog');
+      if (cachedFleet) {
+        const parsedFleet = JSON.parse(cachedFleet);
+        if (Array.isArray(parsedFleet) && parsedFleet.length > 0) {
+          liveFleetCategories = parsedFleet;
+        }
+      }
+    } catch (e) {}
+
+    // Listen for storage changes across tabs (instant real-time sync with admin panel)
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'rhino_fleet_catalog' && e.newValue) {
+        try {
+          const updated = JSON.parse(e.newValue);
+          if (Array.isArray(updated) && updated.length > 0) {
+            liveFleetCategories = updated;
+            renderFleetCategories();
+            resetFleetSliderPosition();
+          }
+        } catch (err) {}
+      }
+    });
 
     function renderFleetCategories() {
       const container = document.getElementById('fleet-container');
@@ -1712,20 +1771,21 @@
 
       container.innerHTML = '';
       liveFleetCategories.forEach(cat => {
-        const isAvailable = (cat.status || 'Available') === 'Available';
+        const statusStr = (cat.status || 'Available').trim().toLowerCase();
+        const isAvailable = statusStr === 'available';
         const card = document.createElement('div');
         card.className = `category-card ${isAvailable ? '' : 'unavailable-cat'}`;
         card.onclick = () => selectCarCategory(cat.key || cat.displayName);
 
         card.innerHTML = `
-          <img src="${cat.image || './luxury.png'}" alt="${cat.displayName} Category" style="${isAvailable ? '' : 'filter: grayscale(40%);'}">
-          <div class="category-overlay">
+          <img src="${cat.image || './luxury.png'}" alt="${cat.displayName} Category" style="${isAvailable ? '' : 'filter: grayscale(90%) opacity(0.55);'}">
+          <div class="category-overlay" style="${isAvailable ? '' : 'background: linear-gradient(to top, rgba(20,5,5,0.96) 0%, rgba(20,5,5,0.6) 70%, transparent 100%) !important;'}">
             ${isAvailable 
               ? `<span class="btn-book-now">BOOK NOW</span>`
-              : `<span class="btn-book-now" style="background: #DC2626 !important; color: #FFFFFF !important; font-weight: 800; border: none; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(220,38,38,0.4);">NOT AVAILABLE</span>`
+              : `<span class="btn-book-now btn-unavailable" style="background: #DC2626 !important; color: #FFFFFF !important; font-weight: 800; border: none; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(220,38,38,0.5); cursor: not-allowed;"><i style="font-style: normal; margin-right: 4px;">⛔</i> NOT AVAILABLE</span>`
             }
-            <span class="category-name">${cat.displayName || cat.key}</span>
-            ${cat.priceDisplay ? `<span style="font-size: 0.72rem; color: rgba(255,255,255,0.9); font-weight: 700; margin-top: 3px; letter-spacing: 0.03em;">${cat.priceDisplay}</span>` : ''}
+            <span class="category-name" style="${isAvailable ? '' : 'opacity: 0.85; text-decoration: line-through; text-decoration-color: #EF4444;'}">${cat.displayName || cat.key}</span>
+            ${cat.priceDisplay ? `<span style="font-size: 0.72rem; color: ${isAvailable ? 'rgba(255,255,255,0.9)' : '#FCA5A5'}; font-weight: 700; margin-top: 3px; letter-spacing: 0.03em;">${isAvailable ? cat.priceDisplay : 'Temporarily Unavailable'}</span>` : ''}
           </div>
         `;
 
@@ -1743,13 +1803,16 @@
       selector.innerHTML = '';
 
       liveFleetCategories.forEach(cat => {
-        const isAvailable = (cat.status || 'Available') === 'Available';
+        const statusStr = (cat.status || 'Available').trim().toLowerCase();
+        const isAvailable = statusStr === 'available';
         const opt = document.createElement('option');
         opt.value = cat.name || `${cat.displayName} Rental`;
         opt.dataset.key = (cat.key || cat.displayName).toLowerCase();
         opt.dataset.status = cat.status || 'Available';
         if (!isAvailable) {
           opt.disabled = true;
+          opt.style.color = '#9CA3AF';
+          opt.style.backgroundColor = '#F3F4F6';
           opt.textContent = `${cat.name || cat.displayName} (${cat.subtitle || ''}) — [NOT AVAILABLE / SOLD OUT]`;
         } else {
           opt.textContent = `${cat.name || cat.displayName} (${cat.subtitle || ''})`;
@@ -1760,7 +1823,7 @@
       // Maintain selected value if valid and not disabled
       let matched = false;
       for (let opt of selector.options) {
-        if (!opt.disabled && (opt.value === currentVal || (opt.dataset.key && opt.dataset.key === currentVal.toLowerCase()))) {
+        if (!opt.disabled && (opt.value === currentVal || (opt.dataset.key && opt.dataset.key === (currentVal || '').toLowerCase()))) {
           opt.selected = true;
           matched = true;
           break;
@@ -1779,8 +1842,9 @@
         (c.displayName && c.displayName.toLowerCase() === categoryName.toLowerCase())
       );
 
-      if (cat && (cat.status || '').toLowerCase() === 'not available') {
-        alert(`Notice: ${cat.displayName || categoryName} vehicles are currently not available in our fleet. Please choose another vehicle category (such as Sedan or SUV).`);
+      const statusStr = (cat && cat.status ? cat.status : 'Available').trim().toLowerCase();
+      if (cat && statusStr !== 'available') {
+        alert(`Notice: ${cat.displayName || categoryName} vehicles are currently NOT AVAILABLE in our fleet. Please choose another vehicle category (such as Sedan or SUV).`);
         return;
       }
 
@@ -1815,14 +1879,15 @@
           : (window.API_BASE_URL || 'https://rhinovoyage.onrender.com/api');
 
         const [pkgsRes, fleetRes] = await Promise.all([
-          fetch(`${apiBase}/catalog/packages`).catch(() => null),
-          fetch(`${apiBase}/catalog/fleet`).catch(() => null)
+          fetch(`${apiBase}/catalog/packages?_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
+          fetch(`${apiBase}/catalog/fleet?_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
         ]);
 
         if (pkgsRes && pkgsRes.ok) {
           const pData = await pkgsRes.json();
           if (Array.isArray(pData.data) && pData.data.length > 0) {
             packagesData = pData.data;
+            try { localStorage.setItem('rhino_packages_catalog', JSON.stringify(packagesData)); } catch(e){}
             renderPackages();
             populatePackageSelect();
           }
@@ -1832,7 +1897,9 @@
           const fData = await fleetRes.json();
           if (Array.isArray(fData.data) && fData.data.length > 0) {
             liveFleetCategories = fData.data;
+            try { localStorage.setItem('rhino_fleet_catalog', JSON.stringify(liveFleetCategories)); } catch(e){}
             renderFleetCategories();
+            resetFleetSliderPosition();
           }
         }
       } catch (e) {
@@ -1962,6 +2029,37 @@
       if (!email) return showToastFeedback('Please enter your email address for trip updates.', true, 'booking_email');
       if (!pickupDate) return showToastFeedback('Please select your trip pickup date.', true, 'pickup_date');
       if (!vehicle) return showToastFeedback('Please select a preferred vehicle.', true, 'vehicle_select');
+
+      // Intercept if user selected an unavailable vehicle
+      const vLower = vehicle.toLowerCase().trim();
+      let selectedCat = (liveFleetCategories || []).find(c => 
+        (c.name && c.name.toLowerCase() === vLower) ||
+        (c.displayName && c.displayName.toLowerCase() === vLower) ||
+        (c.key && c.key.toLowerCase() === vLower)
+      );
+      if (!selectedCat && vLower.includes('luxury')) {
+        selectedCat = (liveFleetCategories || []).find(c => (c.key || '').toLowerCase() === 'luxury');
+      }
+      if (!selectedCat) {
+        selectedCat = (liveFleetCategories || []).find(c => {
+          const cName = (c.name || '').toLowerCase();
+          const cDisplay = (c.displayName || '').toLowerCase();
+          const cKey = (c.key || '').toLowerCase();
+          return vLower.includes(cKey) || vLower.includes(cDisplay) || cName.includes(vLower);
+        });
+      }
+      if (selectedCat && (selectedCat.status || 'Available').trim().toLowerCase() !== 'available') {
+        return showToastFeedback(`The selected vehicle (${selectedCat.displayName || vehicle}) is currently NOT AVAILABLE for booking. Please select an available vehicle.`, true, 'vehicle_select');
+      }
+
+      // If tour package, also check package availability
+      if (serviceType === 'tour_package') {
+        const pkgVal = packageSelect ? packageSelect.value : '';
+        const selectedPkgObj = (packagesData || []).find(p => (p.key && p.key === pkgVal) || (p.title && p.title === pkgVal));
+        if (selectedPkgObj && (selectedPkgObj.status || 'Available').trim().toLowerCase() !== 'available') {
+          return showToastFeedback(`The tour package "${selectedPkgObj.title}" is currently NOT AVAILABLE for booking. Please select an active package.`, true, 'package_select');
+        }
+      }
 
       const pickupLocation = document.getElementById('pickup_location') ? document.getElementById('pickup_location').value.trim() : '';
       const dropLocation = document.getElementById('drop_location') ? document.getElementById('drop_location').value.trim() : '';

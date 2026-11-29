@@ -33,3 +33,4 @@ router.patch('/fleet/:id/price', protect, authorize('admin'), catalogController.
 router.delete('/fleet/:id', protect, authorize('admin'), catalogController.deleteFleetCategory);
 
 module.exports = router;
+

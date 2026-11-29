@@ -25,6 +25,12 @@ function parsePrice(priceVal) {
  */
 exports.getPackages = async (req, res) => {
   try {
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'Surrogate-Control': 'no-store'
+    });
     const { status, region, search } = req.query;
     let packages = await db.find('packages');
 
@@ -67,6 +73,12 @@ exports.getPackages = async (req, res) => {
  */
 exports.getPackageById = async (req, res) => {
   try {
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'Surrogate-Control': 'no-store'
+    });
     const { id } = req.params;
     let pkg = await db.findOne('packages', { id });
     if (!pkg) {
@@ -315,6 +327,12 @@ exports.deletePackage = async (req, res) => {
  */
 exports.getFleetCategories = async (req, res) => {
   try {
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'Surrogate-Control': 'no-store'
+    });
     const categories = await db.find('fleet_categories');
     res.status(200).json({
       success: true,
@@ -535,3 +553,4 @@ exports.deleteFleetCategory = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to delete vehicle category.' });
   }
 };
+

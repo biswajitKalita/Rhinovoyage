@@ -577,7 +577,7 @@
           ? window.getRhinoApiUrl() 
           : (window.API_BASE_URL || 'https://rhinovoyage.onrender.com/api');
 
-        const res = await fetch(`${apiBase}/catalog/packages/${encodeURIComponent(packageKey)}`);
+        const res = await fetch(`${apiBase}/catalog/packages/${encodeURIComponent(packageKey)}?_t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           const livePkg = data.data;

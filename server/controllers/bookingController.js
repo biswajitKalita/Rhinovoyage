@@ -80,6 +80,78 @@ exports.createBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide all required booking fields.' });
     }
 
+    // Verify vehicle availability against live fleet catalog
+    if (vehicle) {
+      try {
+        const fleetCategories = await db.find('fleet_categories');
+        const vLower = vehicle.toLowerCase().trim();
+
+        // 1. Exact match on name, displayName, or key
+        let matchedCategory = (fleetCategories || []).find(c => 
+          (c.name && c.name.toLowerCase() === vLower) ||
+          (c.displayName && c.displayName.toLowerCase() === vLower) ||
+          (c.key && c.key.toLowerCase() === vLower)
+        );
+
+        // 2. Prioritize 'Luxury' if 'luxury' is in string
+        if (!matchedCategory && vLower.includes('luxury')) {
+          matchedCategory = (fleetCategories || []).find(c => (c.key || '').toLowerCase() === 'luxury');
+        }
+
+        // 3. Match by word boundaries or key length descending
+        if (!matchedCategory) {
+          const sorted = [...(fleetCategories || [])].sort((a, b) => (b.key || '').length - (a.key || '').length);
+          for (const cat of sorted) {
+            const key = (cat.key || '').toLowerCase();
+            const name = (cat.name || '').toLowerCase();
+            if (key && (vLower.startsWith(key) || vLower.endsWith(key) || vLower.includes(' ' + key) || vLower.includes(key + ' '))) {
+              matchedCategory = cat;
+              break;
+            }
+            if (name && (vLower.includes(name) || name.includes(vLower))) {
+              matchedCategory = cat;
+              break;
+            }
+          }
+        }
+
+        if (!matchedCategory) {
+          matchedCategory = (fleetCategories || []).find(c => c.key && vLower.includes(c.key.toLowerCase()));
+        }
+
+        if (matchedCategory && (matchedCategory.status || 'Available').trim().toLowerCase() !== 'available') {
+          return res.status(400).json({
+            success: false,
+            message: `The selected vehicle category (${matchedCategory.displayName || matchedCategory.name || vehicle}) is currently NOT AVAILABLE for booking. Please select an available vehicle (such as Sedan or SUV).`
+          });
+        }
+      } catch (checkErr) {
+        console.warn('Vehicle availability verification warning:', checkErr.message);
+      }
+    }
+
+    // Verify tour package availability against live catalog
+    if (serviceType === 'tour_package' && packageName) {
+      try {
+        const packages = await db.find('packages');
+        const pLower = packageName.toLowerCase().trim();
+        const matchedPkg = (packages || []).find(p => {
+          const pkgTitle = (p.title || '').toLowerCase();
+          const pkgKey = (p.key || '').toLowerCase();
+          return pkgTitle === pLower || pkgKey === pLower || pLower.includes(pkgKey) || pLower.includes(pkgTitle);
+        });
+
+        if (matchedPkg && (matchedPkg.status || 'Available').trim().toLowerCase() !== 'available') {
+          return res.status(400).json({
+            success: false,
+            message: `The tour package "${matchedPkg.title || packageName}" is currently NOT AVAILABLE. Please select an active tour package.`
+          });
+        }
+      } catch (pkgCheckErr) {
+        console.warn('Package availability verification warning:', pkgCheckErr.message);
+      }
+    }
+
     const { pickup, drop } = extractLocations(details, pickupLocation, dropLocation);
 
     const resolvedEmail = await resolveBookingEmail({ userEmail: (email || (req.user ? req.user.email : '') || ''), email, phone, userId: req.user ? req.user.id : 'guest' });
