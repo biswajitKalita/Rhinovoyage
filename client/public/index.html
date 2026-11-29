@@ -90,6 +90,132 @@
   <script src="./config.js?v=4.2"></script>
   <style>
     /* ========================================================
+       LUXURY HERO STATS GLASS CARD
+    ======================================================== */
+    .hero-grid-lines {
+      display: none !important;
+    }
+    .hero-stats-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.2rem;
+      margin-top: 3.5rem;
+      padding: 1.15rem 2.2rem;
+      background: rgba(13, 43, 30, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      position: relative;
+      z-index: 3;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hero-stats-card:hover {
+      background: rgba(13, 43, 30, 0.8);
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: 0 24px 50px -10px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      transform: translateY(-2px);
+    }
+    .hero-stats-card .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 0.95rem;
+      flex-shrink: 0;
+    }
+    .stat-icon-gem {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+    .hero-stats-card:hover .stat-icon-gem {
+      transform: scale(1.05);
+    }
+    .stat-gem-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.12) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FBBF24;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+    }
+    .stat-gem-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.12) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34D399;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+    .stat-gem-sky {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, rgba(2, 132, 199, 0.12) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #38BDF8;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    }
+    .hero-stats-card .stat-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hero-stats-card .stat-num {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+    .hero-stats-card .stat-label {
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .stat-divider {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+    }
+    @media (max-width: 820px) {
+      .hero-stats-card {
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: space-around;
+        gap: 1.25rem;
+        padding: 1rem 1.25rem;
+      }
+      .hero-stats-card .stat-num {
+        font-size: 1.35rem;
+      }
+      .hero-stats-card .stat-label {
+        font-size: 0.68rem;
+      }
+    }
+    @media (max-width: 575px) {
+      .hero-stats-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.9rem;
+        padding: 1.2rem 1.4rem;
+        border-radius: 16px;
+        margin-top: 2rem;
+      }
+      .hero-stats-card .stat-item {
+        gap: 1rem;
+      }
+      .stat-divider {
+        width: 100%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.18) 50%, transparent 100%);
+      }
+    }
+
+    /* ========================================================
        UNAVAILABLE / SOLD OUT FLEET CATEGORY STYLES
     ======================================================== */
     .category-card.unavailable-cat {
@@ -449,9 +575,8 @@
 
   <!-- HERO SECTION -->
   <section class="hero" id="home"
-    style="background-image: linear-gradient(135deg, rgba(13, 43, 30, 0.92) 0%, rgba(27, 67, 50, 0.75) 50%, rgba(13, 43, 30, 0.92) 100%), url('./sivadol.jpg');">
+    style="background-image: linear-gradient(135deg, rgba(10, 32, 22, 0.88) 0%, rgba(18, 52, 38, 0.65) 50%, rgba(10, 32, 22, 0.92) 100%), url('./sivadol.jpg');">
     <div class="hero-pattern"></div>
-    <div class="hero-grid-lines"></div>
     <img class="hero-illustration" src="./sivadol.jpg" alt="RhinoVoyage Art">
     <div class="hero-content">
       <div class="hero-eyebrow">Explore the Unexplored</div>
@@ -461,18 +586,48 @@
         <a href="#booking" class="btn-primary">Book Now</a>
         <a href="#packages" class="btn-secondary">Explore Packages</a>
       </div>
-      <div class="hero-stats">
+      <!-- LUXURY GLASS TRUST CARD -->
+      <div class="hero-stats-card">
         <div class="stat-item">
-          <div class="stat-num">100%</div>
-          <div class="stat-label">Happy Customers</div>
+          <div class="stat-icon-gem stat-gem-amber">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="stat-meta">
+            <div class="stat-num">100%</div>
+            <div class="stat-label">Happy Customers</div>
+          </div>
         </div>
+
+        <div class="stat-divider"></div>
+
         <div class="stat-item">
-          <div class="stat-num">Verified</div>
-          <div class="stat-label">Local Drivers</div>
+          <div class="stat-icon-gem stat-gem-emerald">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(16, 185, 129, 0.2)"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+          </div>
+          <div class="stat-meta">
+            <div class="stat-num">Verified</div>
+            <div class="stat-label">Local Drivers</div>
+          </div>
         </div>
+
+        <div class="stat-divider"></div>
+
         <div class="stat-item">
-          <div class="stat-num">24/7</div>
-          <div class="stat-label">Booking Support</div>
+          <div class="stat-icon-gem stat-gem-sky">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div class="stat-meta">
+            <div class="stat-num">24/7</div>
+            <div class="stat-label">Booking Support</div>
+          </div>
         </div>
       </div>
     </div>
