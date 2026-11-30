@@ -754,8 +754,7 @@
     <div class="container booking-grid">
       <div class="booking-info">
         <h2>Book Your <em>Northeast Journey</em></h2>
-        <p>Fill out the form to request a booking. Our team will review your requirements and confirm your booking via
-          WhatsApp within 30 minutes.</p>
+        <p>Fill out the form to request a booking. Our team will review your requirements and confirm your booking directly in your App Dashboard, followed by an email notification within 30 minutes.</p>
 
         <div class="booking-assurance">
           <div class="assurance-item">
@@ -767,7 +766,7 @@
             </div>
             <div>
               <h4>Instant Confirmation</h4>
-              <p>Quick booking processing with WhatsApp status updates.</p>
+              <p>Quick booking processing with in-app dashboard updates and email confirmation.</p>
             </div>
           </div>
 
@@ -1077,7 +1076,7 @@
 
 
 
-  <div class="toast" id="toast">✅ Booking request sent! We'll confirm via WhatsApp within 30 minutes.</div>
+  <div class="toast" id="toast">✅ Booking request sent! Track updates in your App Dashboard & email.</div>
 
   <script src="./src/js/packages-data.js"></script>
   <script src="./src/js/main.js"></script>
@@ -2136,7 +2135,7 @@
         }
 
         // Show success toast
-        showToastFeedback(data.message || 'Booking request sent! We will confirm via WhatsApp within 30 minutes.', false);
+        showToastFeedback(data.message || 'Booking request sent! Confirmation details are sent to your App Dashboard and registered email.', false);
 
         // Clear form fields
         document.getElementById('pickup_date').value = '';
