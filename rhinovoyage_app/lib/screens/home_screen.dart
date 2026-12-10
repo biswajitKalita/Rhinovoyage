@@ -229,18 +229,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
+        SizedBox(
           width: 148,
           height: 68,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppTheme.primaryGreen,
-            borderRadius: BorderRadius.circular(12),
-          ),
           child: Image.asset(
             'assets/images/figma/logo_brand.png',
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => Image.asset('assets/images/logo.png'),
+            alignment: Alignment.centerLeft,
+            errorBuilder: (_, _, _) => Image.asset(
+              'assets/images/logo.png',
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+            ),
           ),
         ),
         const SizedBox(width: 12),

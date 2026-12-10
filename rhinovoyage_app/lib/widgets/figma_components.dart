@@ -115,33 +115,32 @@ class RhinoSecondaryButton extends StatelessWidget {
   }
 }
 
-/// Brand Header Logo Banner (#1B4332 rounded 24px card)
+/// Transparent Brand Header Logo (no solid background card)
 class RhinoBrandBanner extends StatelessWidget {
   final double height;
   final double borderRadius;
+  final AlignmentGeometry alignment;
 
   const RhinoBrandBanner({
     super.key,
     this.height = 112,
     this.borderRadius = 24,
+    this.alignment = Alignment.center,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: height,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppTheme.primaryGreen,
-        borderRadius: BorderRadius.circular(borderRadius),
-      ),
       child: Image.asset(
         'assets/images/figma/logo_brand.png',
         fit: BoxFit.contain,
+        alignment: alignment,
         errorBuilder: (_, _, _) => Image.asset(
           'assets/images/logo.png',
           fit: BoxFit.contain,
+          alignment: alignment,
         ),
       ),
     );
