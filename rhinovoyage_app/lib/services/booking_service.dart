@@ -6,13 +6,20 @@ import 'api_config.dart';
 class BookingService {
   static const String baseUrl = '${ApiConfig.baseUrl}/bookings';
 
-  // Create Booking
   static Future<Map<String, dynamic>> createBooking({
     required String serviceType,
     required String name,
     required String phone,
+    required String email,
     required String pickupDate,
     required String vehicle,
+    String pickupLocation = '',
+    String dropLocation = '',
+    String returnDate = '',
+    String pickupTime = '',
+    String travelers = '2',
+    String packageName = '',
+    String paymentMethod = 'upi',
     String details = '',
   }) async {
     try {
@@ -21,12 +28,8 @@ class BookingService {
 
       final headers = {
         'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
       };
-      
-      // If user is logged in, attach token
-      if (token != null) {
-        headers['Authorization'] = 'Bearer $token';
-      }
 
       final response = await http.post(
         Uri.parse(baseUrl),
@@ -35,26 +38,41 @@ class BookingService {
           'serviceType': serviceType,
           'name': name,
           'phone': phone,
+          'email': email,
           'pickupDate': pickupDate,
           'vehicle': vehicle,
+          'pickupLocation': pickupLocation,
+          'dropLocation': dropLocation,
+          'returnDate': returnDate,
+          'pickupTime': pickupTime,
+          'travelers': travelers,
+          'packageName': packageName,
           'details': details,
-          'paymentMethod': 'pay_later', // Defaulting to pay later
+          'paymentMethod': paymentMethod,
         }),
       );
 
       final data = jsonDecode(response.body);
-
-      if (response.statusCode == 201 && data['success']) {
-        return {'success': true, 'booking': data['booking']};
-      } else {
-        return {'success': false, 'message': data['message'] ?? 'Booking failed.'};
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          data['success'] == true) {
+        return {
+          'success': true,
+          'booking': data['booking'],
+          'message': data['message'] ?? 'Booking request sent!',
+        };
       }
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Booking failed.',
+      };
     } catch (e) {
-      return {'success': false, 'message': 'Network error. Please try again.'};
+      return {
+        'success': false,
+        'message': 'Network error. Please try again.',
+      };
     }
   }
 
-  // Get My Bookings
   static Future<Map<String, dynamic>> getMyBookings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -66,18 +84,17 @@ class BookingService {
 
       final response = await http.get(
         Uri.parse('$baseUrl/my-bookings'),
-        headers: {
-          'Authorization': 'Bearer $token',
-        },
+        headers: {'Authorization': 'Bearer $token'},
       );
 
       final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200 && data['success']) {
-        return {'success': true, 'bookings': data['bookings']};
-      } else {
-        return {'success': false, 'message': data['message'] ?? 'Failed to load bookings.'};
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'bookings': data['bookings'] ?? []};
       }
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Failed to load bookings.',
+      };
     } catch (e) {
       return {'success': false, 'message': 'Network error. Please try again.'};
     }

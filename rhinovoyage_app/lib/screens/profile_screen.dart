@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
+import '../widgets/figma_components.dart';
+import '../services/auth_service.dart';
 import 'login_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'driver_dashboard_screen.dart';
 import 'edit_profile_screen.dart';
-import 'terms_screen.dart';
-import 'privacy_screen.dart';
-import '../services/auth_service.dart';
+import 'notifications_screen.dart';
+import 'support_screen.dart';
+import 'legal_hub_screen.dart';
+import 'main_navigation.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -28,6 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadUser() async {
     final user = await AuthService.getCurrentUser();
+    if (!mounted) return;
     setState(() {
       _user = user;
       _isLoading = false;
@@ -36,108 +39,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _logout() async {
     await AuthService.logout();
-    setState(() {
-      _user = null;
-    });
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: Color(0xFFF8F9FA),
-        body: Center(child: CircularProgressIndicator(color: AppTheme.primaryOrange)),
+        backgroundColor: AppTheme.cream,
+        body: Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen)),
       );
     }
 
     final isLoggedIn = _user != null;
-    final userName = isLoggedIn ? _user!['name'] : 'Guest User';
-    final userEmail = isLoggedIn ? _user!['email'] : 'Join us to unlock premium features.';
+    final fullName = isLoggedIn ? (_user!['name'] ?? 'Traveler').toString() : 'Guest Traveler';
+    final firstName = fullName.split(' ').first;
+    final email = isLoggedIn ? (_user!['email'] ?? '').toString() : 'Sign in for synced trips & receipts';
+    final phone = isLoggedIn ? (_user!['phone'] ?? '').toString() : '';
+    final role = isLoggedIn ? (_user!['role'] ?? 'user').toString() : 'guest';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppTheme.cream,
       body: SafeArea(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 40),
+              const RhinoBreadcrumbBack(label: 'Your Account'),
+              const SizedBox(height: 10),
+              Text(
+                'Hello, $firstName',
+                style: AppTheme.playfair(30, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Your Northeast story starts here.',
+                style: AppTheme.nunito(14, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 18),
+
+              // Green Summary Card (#ECF3ED) matching Figma 29 · Profile
               Container(
-                width: 100,
-                height: 100,
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+                  color: AppTheme.forestTint,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fullName,
+                      style: AppTheme.playfair(24, color: AppTheme.primaryGreen),
+                    ),
+                    if (phone.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(phone, style: AppTheme.nunito(14, color: AppTheme.textPrimary)),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(email, style: AppTheme.nunito(14, color: AppTheme.textPrimary)),
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: () {
+                        if (!isLoggedIn) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                          ).then((_) => _loadUser());
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                          ).then((_) => _loadUser());
+                        }
+                      },
+                      child: Text(
+                        isLoggedIn ? 'Edit profile →' : 'Sign in or create account →',
+                        style: AppTheme.nunito(
+                          13,
+                          weight: FontWeight.w700,
+                          color: AppTheme.primaryGreen,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                child: Center(
-                  child: isLoggedIn
-                      ? Text(
-                          userName[0].toUpperCase(),
-                          style: const TextStyle(fontSize: 40, color: AppTheme.primaryOrange, fontWeight: FontWeight.bold),
-                        )
-                      : const Icon(Icons.person_outline, size: 50, color: AppTheme.primaryOrange),
-                ),
               ),
-              const SizedBox(height: 24),
-              Text(
-                userName,
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryGreen,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                userEmail,
-                style: GoogleFonts.nunito(
-                  fontSize: 16,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 32),
-              if (!isLoggedIn)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (context) => const LoginScreen())).then((_) {
-                        _loadUser(); // Refresh user if we popped back from login without pushing new route
-                      });
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
-                      backgroundColor: AppTheme.primaryGreen,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    child: const Text('Log In / Sign Up', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+              const SizedBox(height: 18),
+
+              if (role == 'admin')
+                _menuTile(
+                  'Admin Command Portal',
+                  'Manage dispatch, fleet availability & pricing',
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
                   ),
                 ),
-              const SizedBox(height: 20),
-              _buildSettingsList(context, isLoggedIn),
-              if (isLoggedIn) ...[
-                const SizedBox(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: ElevatedButton(
-                    onPressed: _logout,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
-                      backgroundColor: Colors.red.shade50,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    child: Text('Log Out', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red.shade700)),
+              if (role == 'driver')
+                _menuTile(
+                  'Driver Partner Dashboard',
+                  'Assigned trips, verification & payouts',
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DriverDashboardScreen()),
                   ),
                 ),
-                const SizedBox(height: 40),
-              ],
+
+              _menuTile(
+                'My trips',
+                'Requests, upcoming journeys and memories',
+                () => Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MainNavigation(initialIndex: 4)),
+                  (route) => false,
+                ),
+              ),
+              _menuTile(
+                'Notifications',
+                'Booking updates, driver dispatch and invoices',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                ),
+              ),
+              _menuTile(
+                'Help & support',
+                'Contact our local Sivasagar team',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SupportScreen()),
+                ),
+              ),
+              _menuTile(
+                'Legal & policies',
+                'Cancellation, refunds, GST & privacy terms',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LegalHubScreen()),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+              if (isLoggedIn)
+                RhinoSecondaryButton(
+                  label: 'Log out',
+                  borderColor: AppTheme.errorBg,
+                  textColor: AppTheme.errorText,
+                  onPressed: _logout,
+                )
+              else
+                RhinoPrimaryButton(
+                  label: 'Log in / Register',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  ).then((_) => _loadUser()),
+                ),
             ],
           ),
         ),
@@ -145,81 +210,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildSettingsList(BuildContext context, bool isLoggedIn) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          if (isLoggedIn) ...[
-            _buildSettingsTile(context, Icons.person_outline, 'Edit Profile', () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => EditProfileScreen(user: _user!)),
-              ).then((shouldReload) {
-                if (shouldReload == true) {
-                  _loadUser(); // Refresh user if profile was updated
-                }
-              });
-            }),
-            _buildDivider(),
-            _buildSettingsTile(context, Icons.lock_outline, 'Change Password', () {}),
-            _buildDivider(),
-          ],
-          _buildSettingsTile(context, Icons.help_outline, 'Help & Support', () {}),
-          _buildDivider(),
-          _buildSettingsTile(context, Icons.description_outlined, 'Terms & Conditions', () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const TermsScreen()),
-            );
-          }),
-          _buildDivider(),
-          _buildSettingsTile(context, Icons.privacy_tip_outlined, 'Privacy Policy', () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const PrivacyScreen()),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsTile(BuildContext context, IconData icon, String title, VoidCallback onTap) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppTheme.primaryOrange.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon, color: AppTheme.primaryOrange, size: 20),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.nunito(
-          fontWeight: FontWeight.w700,
-          color: AppTheme.primaryGreen,
-        ),
-      ),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+  Widget _menuTile(String title, String subtitle, VoidCallback onTap) {
+    return GestureDetector(
       onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppTheme.borderCream),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  title,
+                  style: AppTheme.playfair(20, color: AppTheme.textPrimary),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward,
+                  size: 16,
+                  color: AppTheme.primaryGreen,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: AppTheme.nunito(13, color: AppTheme.textMuted),
+            ),
+          ],
+        ),
+      ),
     );
-  }
-
-  Widget _buildDivider() {
-    return Divider(height: 1, thickness: 1, color: Colors.grey.shade100, indent: 24, endIndent: 24);
   }
 }

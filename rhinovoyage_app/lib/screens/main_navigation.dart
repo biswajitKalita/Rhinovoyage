@@ -1,73 +1,105 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
+import 'fleet_screen.dart';
 import 'explore_screen.dart';
+import 'custom_trip_screen.dart';
 import 'bookings_screen.dart';
-import 'profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
-  const MainNavigation({super.key});
+  final int initialIndex;
+
+  const MainNavigation({super.key, this.initialIndex = 0});
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _currentIndex = 0;
+  late int _currentIndex;
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const ExploreScreen(),
-    const BookingsScreen(),
-    const ProfileScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex.clamp(0, 4);
+  }
+
+  void _switchTab(int index) {
+    setState(() => _currentIndex = index.clamp(0, 4));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final List<Widget> screens = [
+      HomeScreen(onSelectTab: _switchTab),
+      const FleetScreen(),
+      const ExploreScreen(),
+      const CustomTripScreen(),
+      BookingsScreen(onSelectTab: _switchTab),
+    ];
+
     return Scaffold(
-      body: _screens[_currentIndex],
+      backgroundColor: AppTheme.cream,
+      body: IndexedStack(
+        index: _currentIndex,
+        children: screens,
+      ),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            ),
-          ],
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(color: AppTheme.borderCream, width: 1),
+          ),
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            selectedItemColor: AppTheme.primaryOrange,
-            unselectedItemColor: Colors.grey.shade400,
-            selectedLabelStyle: GoogleFonts.nunito(fontWeight: FontWeight.bold, fontSize: 12),
-            unselectedLabelStyle: GoogleFonts.nunito(fontWeight: FontWeight.w600, fontSize: 12),
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_rounded),
-                label: 'Home',
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(
+              children: [
+                _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Explore'),
+                _navItem(1, Icons.directions_car_outlined, Icons.directions_car_rounded, 'Fleet'),
+                _navItem(2, Icons.map_outlined, Icons.map_rounded, 'Packages'),
+                _navItem(3, Icons.explore_outlined, Icons.explore_rounded, 'Custom'),
+                _navItem(4, Icons.luggage_outlined, Icons.luggage_rounded, 'My Trips'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _navItem(int index, IconData icon, IconData activeIcon, String label) {
+    final selected = _currentIndex == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _switchTab(index),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.peachActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                selected ? activeIcon : icon,
+                size: 22,
+                color: selected ? AppTheme.primaryGreen : AppTheme.textMuted,
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.explore_rounded),
-                label: 'Explore',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.airplane_ticket_rounded),
-                label: 'Bookings',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_rounded),
-                label: 'Profile',
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.nunito(
+                  10,
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? AppTheme.primaryGreen : AppTheme.textMuted,
+                ),
               ),
             ],
           ),

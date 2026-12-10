@@ -1,12 +1,12 @@
 const db = require('../config/db');
 const { syncBooking } = require('../utils/sheets');
 const { createNotification } = require('./notificationController');
-const { 
-  sendBookingReceivedEmail, 
+const {
+  sendBookingReceivedEmail,
   sendAdminNewBookingAlert,
-  sendBookingStatusEmail, 
-  sendDriverTripDispatchEmail, 
-  sendCustomerDriverAssignedEmail 
+  sendBookingStatusEmail,
+  sendDriverTripDispatchEmail,
+  sendCustomerDriverAssignedEmail
 } = require('../utils/sendEmail');
 
 // Helper to extract pickup & drop locations if not directly passed
@@ -39,7 +39,7 @@ async function resolveBookingEmail(booking) {
     try {
       const u = await db.findOne('users', { id: booking.userId });
       if (u && u.email && u.email.includes('@')) return u.email.toLowerCase().trim();
-    } catch (e) {}
+    } catch (e) { }
   }
   if (booking.phone) {
     try {
@@ -49,7 +49,7 @@ async function resolveBookingEmail(booking) {
         const match = allUsers.find(x => x.phone && String(x.phone).replace(/[^0-9]/g, '').includes(cleanPhone.slice(-10)));
         if (match && match.email && match.email.includes('@')) return match.email.toLowerCase().trim();
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   return '';
 }
@@ -59,13 +59,13 @@ async function resolveBookingEmail(booking) {
 // @access  Public (guests can book, but authenticated users' bookings are linked to their account)
 exports.createBooking = async (req, res) => {
   try {
-    const { 
-      serviceType, 
-      name, 
-      phone, 
-      pickupDate, 
-      vehicle, 
-      details, 
+    const {
+      serviceType,
+      name,
+      phone,
+      pickupDate,
+      vehicle,
+      details,
       paymentMethod,
       pickupLocation,
       dropLocation,
@@ -87,7 +87,7 @@ exports.createBooking = async (req, res) => {
         const vLower = vehicle.toLowerCase().trim();
 
         // 1. Exact match on name, displayName, or key
-        let matchedCategory = (fleetCategories || []).find(c => 
+        let matchedCategory = (fleetCategories || []).find(c =>
           (c.name && c.name.toLowerCase() === vLower) ||
           (c.displayName && c.displayName.toLowerCase() === vLower) ||
           (c.key && c.key.toLowerCase() === vLower)
@@ -200,7 +200,7 @@ exports.createBooking = async (req, res) => {
         message: `${newBooking.name} requested ${newBooking.serviceType} for ${newBooking.dropLocation || newBooking.packageName || 'a trip'} on ${newBooking.pickupDate}.`,
         type: 'booking',
         link: 'admin-dashboard.html'
-      }).catch(() => {});
+      }).catch(() => { });
 
       if (req.user && req.user.id) {
         createNotification({
@@ -209,9 +209,9 @@ exports.createBooking = async (req, res) => {
           message: `Your booking request for ${newBooking.dropLocation || newBooking.packageName || 'your trip'} on ${newBooking.pickupDate} is received.`,
           type: 'booking',
           link: 'user-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.status(201).json({
       success: true,
@@ -256,11 +256,11 @@ exports.getUserBookings = async (req, res) => {
               canViewContact = true;
             }
           }
-        } catch (e) {}
+        } catch (e) { }
 
         // Security rule: Driver NEVER sees customer total fare or company margins.
         // Driver only sees driverPayment (their payout percentage/amount) set by admin.
-        const { invoice, totalAmount, subtotal, gstAmount, baseAmount, ...safeFields } = b;
+        const { invoice, totalAmount, confirmedPrice, subtotal, gstAmount, baseAmount, ...safeFields } = b;
 
         return {
           ...safeFields,
@@ -289,8 +289,8 @@ exports.getUserBookings = async (req, res) => {
         const cEmail = (c.ownerEmail || '').toLowerCase().trim();
         const cPhone = (c.ownerPhone || '').trim();
         return (c.userId && c.userId === req.user.id) ||
-               (userEmail && cEmail === userEmail) ||
-               (userPhone && cPhone === userPhone);
+          (userEmail && cEmail === userEmail) ||
+          (userPhone && cPhone === userPhone);
       });
 
       const partnerPlates = partnerCars.map(c => (c.plateNumber || '').toUpperCase().trim()).filter(Boolean);
@@ -305,15 +305,15 @@ exports.getUserBookings = async (req, res) => {
         const bCarId = b.carId;
 
         return (userEmail && bFleetEmail === userEmail) ||
-               (userPhone && bFleetPhone === userPhone) ||
-               (bPlate && partnerPlates.includes(bPlate)) ||
-               (bCarId && partnerCarIds.includes(bCarId));
+          (userPhone && bFleetPhone === userPhone) ||
+          (bPlate && partnerPlates.includes(bPlate)) ||
+          (bCarId && partnerCarIds.includes(bCarId));
       });
 
       // Enrich and sanitize for fleet partner (hide customer billing/margins)
       const enriched = bookings.map(b => {
         const { pickup, drop } = extractLocations(b.details, b.pickupLocation, b.dropLocation);
-        const { invoice, totalAmount, subtotal, gstAmount, baseAmount, ...safeFields } = b;
+        const { invoice, totalAmount, confirmedPrice, subtotal, gstAmount, baseAmount, ...safeFields } = b;
         return {
           ...safeFields,
           pickupLocation: pickup,
@@ -379,7 +379,7 @@ exports.getAllBookings = async (req, res) => {
 // @access  Private/Admin
 exports.updateBookingStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const { status, confirmedPrice, totalAmount } = req.body;
     const { id } = req.params;
 
     const validStatuses = ['Pending', 'Approved', 'Completed', 'Cancelled'];
@@ -393,10 +393,16 @@ exports.updateBookingStatus = async (req, res) => {
     }
 
     const updateFields = { status };
+    const quotedVal = confirmedPrice !== undefined ? Number(confirmedPrice) : (totalAmount !== undefined ? Number(totalAmount) : null);
+    if (quotedVal !== null && !isNaN(quotedVal) && quotedVal > 0) {
+      updateFields.confirmedPrice = quotedVal;
+      updateFields.totalAmount = quotedVal;
+      updateFields.priceConfirmedAt = new Date().toISOString();
+    }
 
     // If marked Completed, generate invoice details if not already generated
     if (status === 'Completed' && !exists.invoice) {
-      const invoiceData = createInvoiceObject(exists, req.body.invoiceDetails || {});
+      const invoiceData = createInvoiceObject({ ...exists, ...updateFields }, req.body.invoiceDetails || {});
       updateFields.invoice = invoiceData;
       updateFields.totalAmount = invoiceData.totalAmount;
       updateFields.completedAt = new Date().toISOString();
@@ -417,14 +423,16 @@ exports.updateBookingStatus = async (req, res) => {
     // Send notification to customer
     try {
       const ref = (id || '').toUpperCase().substring(0, 8);
+      const finalPrice = updatedBooking.confirmedPrice || updatedBooking.totalAmount;
+      const priceNote = finalPrice ? ` Confirmed Price: ₹${Number(finalPrice).toLocaleString('en-IN')}.` : '';
       if (status === 'Approved' && exists.userId) {
         createNotification({
           userId: exists.userId,
           title: `Trip Request Confirmed! 🎉 #${ref}`,
-          message: `Your journey for ${exists.dropLocation || exists.packageName || 'your trip'} on ${exists.pickupDate} has been confirmed.`,
+          message: `Your journey for ${exists.dropLocation || exists.packageName || 'your trip'} on ${exists.pickupDate} has been confirmed.${priceNote}`,
           type: 'booking',
           link: 'user-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       } else if (status === 'Completed' && exists.userId) {
         createNotification({
           userId: exists.userId,
@@ -432,7 +440,7 @@ exports.updateBookingStatus = async (req, res) => {
           message: `Your journey on ${exists.pickupDate} is completed! Invoice #${updatedBooking.invoice ? updatedBooking.invoice.invoiceNumber : ref} is ready.`,
           type: 'payment',
           link: 'user-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       } else if (status === 'Cancelled' && exists.userId) {
         createNotification({
           userId: exists.userId,
@@ -440,9 +448,9 @@ exports.updateBookingStatus = async (req, res) => {
           message: `Your booking for ${exists.pickupDate} has been cancelled.`,
           type: 'booking',
           link: 'user-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.status(200).json({
       success: true,
@@ -452,6 +460,61 @@ exports.updateBookingStatus = async (req, res) => {
   } catch (error) {
     console.error('Update booking status error:', error);
     res.status(500).json({ success: false, message: 'Server error updating booking status.' });
+  }
+};
+
+// @desc    Executive / Admin sets discussed trip price for traveler dashboard
+// @route   PUT /api/bookings/:id/quote
+// @access  Private/Admin
+exports.setBookingQuote = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const rawPrice = req.body.confirmedPrice !== undefined ? req.body.confirmedPrice : req.body.totalAmount;
+    const priceNum = Number(rawPrice);
+
+    if (isNaN(priceNum) || priceNum <= 0) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid agreed trip price greater than 0.' });
+    }
+
+    const exists = await db.findOne('bookings', { id });
+    if (!exists) {
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+
+    const updateFields = {
+      confirmedPrice: priceNum,
+      totalAmount: priceNum,
+      priceConfirmedAt: new Date().toISOString()
+    };
+
+    if (exists.status === 'Pending' && req.body.autoApprove !== false) {
+      updateFields.status = 'Approved';
+    }
+
+    await db.update('bookings', { id }, updateFields);
+    const updatedBooking = { ...exists, ...updateFields };
+
+    try {
+      const ref = (id || '').toUpperCase().substring(0, 8);
+      if (exists.userId) {
+        createNotification({
+          userId: exists.userId,
+          title: `Trip Price Confirmed: ₹${priceNum.toLocaleString('en-IN')} (#${ref})`,
+          message: `As discussed with our executive, your confirmed price for ${exists.dropLocation || exists.packageName || 'your trip'} is ₹${priceNum.toLocaleString('en-IN')}.`,
+          type: 'payment',
+          link: 'user-dashboard.html'
+        }).catch(() => { });
+      }
+    } catch (e) { }
+
+    res.status(200).json({
+      success: true,
+      message: `Confirmed trip price set to ₹${priceNum.toLocaleString('en-IN')}.`,
+      booking: updatedBooking
+    });
+  } catch (error) {
+    console.error('Set booking quote error:', error);
+    res.status(500).json({ success: false, message: 'Server error saving trip price.' });
   }
 };
 
@@ -589,7 +652,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
           message: `${drvName} accepted the journey for ${booking.dropLocation || 'destination'}.`,
           type: 'driver',
           link: 'admin-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
 
         if (booking.userId) {
           createNotification({
@@ -598,7 +661,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
             message: `Driver partner ${drvName} has accepted your trip.`,
             type: 'driver',
             link: 'user-dashboard.html'
-          }).catch(() => {});
+          }).catch(() => { });
         }
       } else if (status === 'In Progress') {
         createNotification({
@@ -607,7 +670,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
           message: `${drvName} started journey #${ref} to ${booking.dropLocation || 'destination'}.`,
           type: 'driver',
           link: 'admin-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
 
         if (booking.userId) {
           createNotification({
@@ -616,7 +679,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
             message: `Your driver partner ${drvName} is on the road. Enjoy your journey!`,
             type: 'driver',
             link: 'user-dashboard.html'
-          }).catch(() => {});
+          }).catch(() => { });
         }
       } else if (status === 'Completed') {
         createNotification({
@@ -625,7 +688,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
           message: `${drvName} completed trip #${ref}. Ready for admin payout verification.`,
           type: 'driver',
           link: 'admin-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
 
         if (booking.userId) {
           createNotification({
@@ -634,7 +697,7 @@ exports.driverUpdateTripStatus = async (req, res) => {
             message: `Your journey is complete! Thank you for choosing RhinoVoyage.`,
             type: 'payment',
             link: 'user-dashboard.html'
-          }).catch(() => {});
+          }).catch(() => { });
         }
 
         // Send journey completed email with invoice details in real-time
@@ -649,14 +712,14 @@ exports.driverUpdateTripStatus = async (req, res) => {
           message: `${drvName} declined trip #${ref}. Please reassign to another driver.`,
           type: 'driver',
           link: 'admin-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.status(200).json({
       success: true,
-      message: status === 'Rejected' || status === 'Declined' 
-        ? 'Trip declined. The dispatch desk has been notified.' 
+      message: status === 'Rejected' || status === 'Declined'
+        ? 'Trip declined. The dispatch desk has been notified.'
         : `Trip status updated to ${status}.`,
       booking: updatedBooking
     });
@@ -747,16 +810,16 @@ exports.completeBooking = async (req, res) => {
 exports.adminSetDriverPayout = async (req, res) => {
   try {
     const { id } = req.params;
-    const { 
-      driverPayment, 
-      driverBasePayment, 
-      driverExtraKmRate, 
-      driverExtraKmPayment, 
+    const {
+      driverPayment,
+      driverBasePayment,
+      driverExtraKmRate,
+      driverExtraKmPayment,
       extraKms,
-      driverPayStatus, 
-      driverPayMode, 
+      driverPayStatus,
+      driverPayMode,
       driverPayTxn,
-      driverNotes 
+      driverNotes
     } = req.body;
 
     const booking = await db.findOne('bookings', { id });
@@ -806,14 +869,14 @@ exports.adminSetDriverPayout = async (req, res) => {
           userId: booking.driverId,
           forRole: 'driver',
           title: isPaid ? `Driver Payout Released! 💰 #${ref}` : `Driver Payout Updated #${ref}`,
-          message: isPaid 
+          message: isPaid
             ? `Your payout of ₹${Number(payoutAmt || 0).toLocaleString('en-IN')} has been released via ${updateFields.driverPayMode || booking.driverPayMode || 'Online'}.`
             : `Your driver payout for trip #${ref} is updated to ₹${Number(payoutAmt || 0).toLocaleString('en-IN')}.`,
           type: 'payment',
           link: 'driver-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.status(200).json({ success: true, message: 'Driver payout updated successfully.', booking: { ...booking, ...updateFields } });
   } catch (error) {
@@ -828,15 +891,15 @@ exports.adminSetDriverPayout = async (req, res) => {
 exports.adminSetFleetPayout = async (req, res) => {
   try {
     const { id } = req.params;
-    const { 
-      fleetPayment, 
-      fleetPayStatus, 
-      fleetPayMode, 
-      fleetPartnerName, 
-      fleetPartnerEmail, 
-      fleetPartnerPhone, 
-      fleetPayTxn, 
-      fleetNotes 
+    const {
+      fleetPayment,
+      fleetPayStatus,
+      fleetPayMode,
+      fleetPartnerName,
+      fleetPartnerEmail,
+      fleetPartnerPhone,
+      fleetPayTxn,
+      fleetNotes
     } = req.body;
 
     const booking = await db.findOne('bookings', { id });
@@ -1030,7 +1093,7 @@ exports.assignDriver = async (req, res) => {
           message: `You are assigned to drive ${booking.pickupLocation || 'Pickup'} to ${booking.dropLocation || 'Destination'} on ${booking.pickupDate}. Tap to accept.`,
           type: 'driver',
           link: 'driver-dashboard.html'
-        }).catch(() => {});
+        }).catch(() => { });
 
         // Dispatch transactional email to driver
         const assignedDriver = await db.findOne('users', { id: driverId });
@@ -1044,7 +1107,7 @@ exports.assignDriver = async (req, res) => {
           return sendCustomerDriverAssignedEmail(updatedBooking, assignedDriver);
         }).catch(err => console.error('Customer driver assigned email error:', err));
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.status(200).json({
       success: true,
@@ -1082,9 +1145,9 @@ exports.assignCar = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Car not found.' });
       }
       if (car.status && car.status.toLowerCase() !== 'approved') {
-        return res.status(400).json({ 
-          success: false, 
-          message: `Vehicle ${car.plateNumber} is not approved by Admin yet (Status: ${car.status}). Only approved fleet vehicles can be assigned to trips.` 
+        return res.status(400).json({
+          success: false,
+          message: `Vehicle ${car.plateNumber} is not approved by Admin yet (Status: ${car.status}). Only approved fleet vehicles can be assigned to trips.`
         });
       }
       carModel = car.modelName;

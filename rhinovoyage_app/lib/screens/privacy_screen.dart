@@ -44,7 +44,7 @@ class PrivacyScreen extends StatelessWidget {
               
               _buildSectionTitle('1. Information We Collect'),
               _buildSectionText('To provide reliable travel itineraries, car rentals, and driver partner coordination, we collect the following types of information:'),
-              _buildBulletPoint('Personal Information: Name, email address, password, and WhatsApp-enabled phone number.'),
+              _buildBulletPoint('Personal Information: Name, email address, password, and contact phone number.'),
               _buildBulletPoint('Driver Verification Documents: Aadhar Card Numbers, Driving License Numbers, and uploaded photo attachments of these physical documents.'),
               _buildBulletPoint('Booking Details: Selected travel packages, pickup date/time, selected vehicle category, pickup location, drop location, and payment preferences.'),
               
@@ -76,7 +76,7 @@ class PrivacyScreen extends StatelessWidget {
               _buildSectionText('We process your information to deliver seamless tour services, specifically for:'),
               _buildBulletPoint('Verifying driver partner identities and licensing records before assigning trips.'),
               _buildBulletPoint('Matching and assigning verified driver partners to confirmed passenger bookings.'),
-              _buildBulletPoint('Sending real-time alerts, notifications, and booking status confirmations via WhatsApp.'),
+              _buildBulletPoint('Sending real-time alerts, notifications, and booking status confirmations via in-app dashboard notifications and registered email.'),
               _buildBulletPoint('Syncing log records and booking requests to online spreadsheets to coordinate fleet operations.'),
               _buildBulletPoint('Fulfilling customer support requests and resolving disputes.'),
               

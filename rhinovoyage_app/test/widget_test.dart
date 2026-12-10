@@ -1,30 +1,20 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:rhinovoyage_app/main.dart';
+import 'package:rhinovoyage_app/screens/main_navigation.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('RhinoVoyage app launches with Splash screen CTA', (WidgetTester tester) async {
+    await tester.pumpWidget(const RhinoVoyageApp());
+    expect(find.text('Explore RhinoVoyage'), findsOneWidget);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('MainNavigation renders 5 Figma bottom tabs', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: MainNavigation()));
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Fleet'), findsOneWidget);
+    expect(find.text('Packages'), findsOneWidget);
+    expect(find.text('Custom'), findsOneWidget);
+    expect(find.text('My Trips'), findsOneWidget);
   });
 }

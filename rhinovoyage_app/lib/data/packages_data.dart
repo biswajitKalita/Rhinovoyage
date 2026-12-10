@@ -6,6 +6,7 @@ class TourPackage {
   final String vehicle;
   final String region;
   final String badge;
+  final String status;
   final List<String> includes;
   final List<dynamic> days;
 
@@ -17,9 +18,20 @@ class TourPackage {
     required this.vehicle,
     required this.region,
     required this.badge,
+    this.status = 'Available',
     required this.includes,
     required this.days,
   });
+
+  bool get isAvailable => status.trim().toLowerCase() == 'available';
+
+  String get imageAsset {
+    final t = title.toLowerCase();
+    if (t.contains('sivasagar')) return 'assets/images/figma/hero_sivadol.png';
+    if (t.contains('meghalaya')) return 'assets/images/figma/dest_meghalaya.png';
+    if (t.contains('assam')) return 'assets/images/figma/dest_assam.png';
+    return 'assets/images/figma/onboarding_1_majuli.png';
+  }
 }
 
 final List<TourPackage> allPackages = [

@@ -4,6 +4,7 @@ const {
   getUserBookings, 
   getAllBookings, 
   updateBookingStatus, 
+  setBookingQuote,
   deleteBooking,
   assignDriver,
   assignCar,
@@ -23,6 +24,7 @@ router.post('/', optionalProtect, createBooking);
 router.get('/my-bookings', protect, getUserBookings);
 router.get('/', protect, authorize('admin'), getAllBookings);
 router.put('/:id/status', protect, authorize('admin'), updateBookingStatus);
+router.put('/:id/quote', protect, authorize('admin'), setBookingQuote);
 router.put('/:id/driver-status', protect, driverUpdateTripStatus);
 router.put('/:id/driver-payout', protect, authorize('admin'), adminSetDriverPayout);
 router.put('/:id/fleet-payout', protect, authorize('admin'), adminSetFleetPayout);

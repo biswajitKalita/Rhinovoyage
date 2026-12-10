@@ -60,7 +60,7 @@ class TermsScreen extends StatelessWidget {
               _buildSectionTitle('4. Bookings, Payments, & Cancellations'),
               _buildBulletPoint('Requests: Submitting a booking form registers a trip query. A booking is only finalized when its status changes from "Pending" to "Approved" by our team.'),
               _buildBulletPoint('Payments: Payment options are flexible and settled according to the terms arranged during booking confirmation (typically settled in cash or via mobile UPI payments directly).'),
-              _buildBulletPoint('Cancellations: Travel queries can be cancelled by travelers or modified by administrators. Notifications of updates or cancellations will be posted directly to your dashboard and WhatsApp log.'),
+              _buildBulletPoint('Cancellations: Travel queries can be cancelled by travelers or modified by administrators. Notifications of updates or cancellations will be posted directly to your in-app dashboard and registered email.'),
               
               _buildSectionTitle('5. Jurisdiction'),
               _buildSectionText('These Terms of Service shall be governed by and construed in accordance with the laws of India. Any legal action, dispute, or claim arising out of your use of our platform must be filed exclusively in the courts located in Sivasagar, Assam.'),

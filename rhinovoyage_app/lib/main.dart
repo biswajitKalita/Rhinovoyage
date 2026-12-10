@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
-import 'screens/main_navigation.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
   runApp(const RhinoVoyageApp());
@@ -15,7 +15,7 @@ class RhinoVoyageApp extends StatelessWidget {
       title: 'RhinoVoyage',
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
-      home: const MainNavigation(),
+      home: const SplashScreen(),
     );
   }
 }
