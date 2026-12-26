@@ -4,8 +4,11 @@ import '../widgets/v3_components.dart';
 import '../services/auth_service.dart';
 import '../services/booking_service.dart';
 import '../services/location_service.dart';
+import '../services/local_notification_service.dart';
 import 'booking_sent_screen.dart';
 import 'login_screen.dart';
+import 'edit_profile_screen.dart';
+import 'notifications_screen.dart';
 import 'invoice_screen.dart';
 import 'privacy_screen.dart';
 import 'terms_screen.dart';
@@ -739,6 +742,10 @@ class _V3ReviewRequestScreenState extends State<V3ReviewRequestScreen> {
     }
     if (!mounted) return;
     setState(() => _submitting = false);
+    LocalNotificationService.showBookingSent(
+      summaryTitle: widget.title,
+      refCode: (booking['id'] ?? booking['_id'] ?? '').toString(),
+    );
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -1664,6 +1671,10 @@ class _V3CustomTourScreenState extends State<V3CustomTourScreen> {
 
     if (!mounted) return;
     setState(() => _submitting = false);
+    LocalNotificationService.showBookingSent(
+      summaryTitle: _placesSummary,
+      refCode: (booking['id'] ?? booking['_id'] ?? '').toString(),
+    );
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -2387,6 +2398,10 @@ class _V3InstitutionalBookingScreenState
 
     if (!mounted) return;
     setState(() => _submitting = false);
+    LocalNotificationService.showBookingSent(
+      summaryTitle: summary,
+      refCode: (booking['id'] ?? booking['_id'] ?? '').toString(),
+    );
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -3028,83 +3043,549 @@ class V3BookingTrackingScreen extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 15 Account (Tab 3)
+// 15 Account (Reference-style Premium Profile Screen)
 // ---------------------------------------------------------------------------
-class V3AccountScreen extends StatelessWidget {
+class V3AccountScreen extends StatefulWidget {
   const V3AccountScreen({super.key});
 
   @override
+  State<V3AccountScreen> createState() => _V3AccountScreenState();
+}
+
+class _V3AccountScreenState extends State<V3AccountScreen> {
+  Map<String, dynamic>? _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final u = await AuthService.getCurrentUser();
+    if (!mounted) return;
+    setState(() => _user = u);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final name = (_user?['name'] ?? 'Guest Traveller').toString();
+    final contact = (_user?['phone']?.toString().isNotEmpty == true)
+        ? _user!['phone'].toString()
+        : (_user?['email'] ?? 'Sign in to sync your trips').toString();
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'R';
+
     return Scaffold(
-      backgroundColor: AppTheme.v3White,
+      backgroundColor: const Color(0xFFF3F4F6),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'Account',
-                  style: AppTheme.inter(28, weight: FontWeight.w700),
+                  'My Personal Account',
+                  style: AppTheme.inter(22, weight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(height: 18),
-              V3ListRow(
-                title: 'Reviews',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const V3ReviewsScreen()),
+              const SizedBox(height: 16),
+
+              // Top Profile Card (matching reference screenshot)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    // Scenic circular avatar with initial overlay
+                    ClipOval(
+                      child: SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/images/sivadol.jpg',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: AppTheme.v3SplashGreen,
+                              ),
+                            ),
+                            Container(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              alignment: Alignment.center,
+                              child: Text(
+                                initial,
+                                style: AppTheme.inter(
+                                  28,
+                                  weight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.inter(
+                              20,
+                              weight: FontWeight.w700,
+                              color: AppTheme.v3Black,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          GestureDetector(
+                            onTap: () async {
+                              if (_user == null) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
+                                  ),
+                                );
+                                return;
+                              }
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const EditProfileScreen(),
+                                ),
+                              );
+                              _loadUser();
+                            },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.edit_outlined,
+                                  size: 14,
+                                  color: AppTheme.v3Green,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _user == null ? 'Sign In' : 'Edit Profile',
+                                  style: AppTheme.inter(
+                                    13,
+                                    weight: FontWeight.w600,
+                                    color: AppTheme.v3Green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.phone_outlined,
+                                size: 13,
+                                color: AppTheme.v3TextSecondary,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  contact,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.inter(
+                                    12.5,
+                                    color: AppTheme.v3TextSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              V3ListRow(
-                title: 'About us',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const V3AboutScreen()),
-                ),
+              const SizedBox(height: 14),
+
+              // 3 Quick Action Tiles (My Trips / Reviews / Support)
+              Row(
+                children: [
+                  Expanded(
+                    child: _ProfileQuickTile(
+                      icon: Icons.luggage_outlined,
+                      label: 'My Trips',
+                      onTap: () => Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MainNavigation(initialIndex: 2),
+                        ),
+                        (route) => false,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ProfileQuickTile(
+                      icon: Icons.star_outline_rounded,
+                      label: 'Reviews',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const V3ReviewsScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ProfileQuickTile(
+                      icon: Icons.support_agent_outlined,
+                      label: 'Support',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const V3HelpScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              V3ListRow(
-                title: 'Help & contact',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const V3HelpScreen()),
-                ),
-              ),
-              V3ListRow(
-                title: 'Privacy policy',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const PrivacyScreen()),
-                ),
-              ),
-              V3ListRow(
-                title: 'Terms of service',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TermsScreen()),
-                ),
-              ),
-              V3ListRow(
-                title: 'Refund policy',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TermsScreen()),
-                ),
-              ),
-              V3ListRow(
-                title: 'Log out',
-                onTap: () async {
-                  await AuthService.logout();
-                  if (!context.mounted) return;
-                  Navigator.pushAndRemoveUntil(
+              const SizedBox(height: 20),
+
+              // Section 1: MY TOOLKIT
+              _sectionHeader('MY TOOLKIT'),
+              _groupedCard([
+                _profileMenuTile(
+                  icon: Icons.work_outline_rounded,
+                  title: 'View / Manage Trips',
+                  subtitle: 'Track bookings, driver & invoices',
+                  onTap: () => Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const MainNavigation(initialIndex: 2),
+                    ),
                     (route) => false,
-                  );
-                },
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Notifications',
+                  subtitle: 'Trip updates & executive call alerts',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.map_outlined,
+                  title: 'Plan Custom Trip',
+                  subtitle: 'Build your own Northeast itinerary',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const V3CustomTourScreen(),
+                    ),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.directions_bus_outlined,
+                  title: 'School & Office Transport',
+                  subtitle: 'Daily commutes & institutional fleets',
+                  showDivider: false,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const V3SchoolOfficeScreen(),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 20),
+
+              // Section 2: ABOUT & SUPPORT
+              _sectionHeader('ABOUT & SUPPORT'),
+              _groupedCard([
+                _profileMenuTile(
+                  icon: Icons.rate_review_outlined,
+                  title: 'Traveller Reviews',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const V3ReviewsScreen(),
+                    ),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.info_outline_rounded,
+                  title: 'About Us',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const V3AboutScreen(),
+                    ),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.headset_mic_outlined,
+                  title: 'Help & Contact',
+                  showDivider: false,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const V3HelpScreen(),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 20),
+
+              // Section 3: MY SETTINGS
+              _sectionHeader('MY SETTINGS'),
+              _groupedCard([
+                _profileMenuTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Test Lock-Screen Alert',
+                  subtitle: 'Verify home & lock screen notifications',
+                  badge: 'Live',
+                  onTap: () async {
+                    await LocalNotificationService.showNotification(
+                      title: 'RhinoVoyage Alerts Active ✓',
+                      body:
+                          'You will receive booking confirmations, driver details & call updates right here.',
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Test alert sent to your notification bar!'),
+                      ),
+                    );
+                  },
+                ),
+                _profileMenuTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy Policy',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.description_outlined,
+                  title: 'Terms of Service',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TermsScreen()),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.currency_rupee_rounded,
+                  title: 'Refund Policy',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TermsScreen()),
+                  ),
+                ),
+                _profileMenuTile(
+                  icon: Icons.logout_rounded,
+                  title: 'Logout',
+                  showDivider: false,
+                  showChevron: false,
+                  titleColor: AppTheme.errorText,
+                  onTap: () async {
+                    await AuthService.logout();
+                    if (!context.mounted) return;
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: AppTheme.inter(
+          11.5,
+          weight: FontWeight.w700,
+          color: AppTheme.v3TextSecondary,
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+  }
+
+  Widget _groupedCard(List<Widget> children) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(children: children),
+    );
+  }
+
+  Widget _profileMenuTile({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    String? badge,
+    bool showDivider = true,
+    bool showChevron = true,
+    Color? titleColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: titleColor ?? AppTheme.v3Black),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTheme.inter(
+                          15,
+                          weight: FontWeight.w600,
+                          color: titleColor ?? AppTheme.v3Black,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: AppTheme.inter(
+                            12,
+                            color: AppTheme.v3TextSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (badge != null)
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7F5EE),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badge,
+                      style: AppTheme.inter(
+                        11,
+                        weight: FontWeight.w700,
+                        color: AppTheme.v3Green,
+                      ),
+                    ),
+                  ),
+                if (showChevron)
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppTheme.v3Green,
+                  ),
+              ],
+            ),
+          ),
+          if (showDivider)
+            const Padding(
+              padding: EdgeInsets.only(left: 52, right: 16),
+              child: Divider(height: 1, color: Color(0xFFF0F1F3)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileQuickTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ProfileQuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE8EAED)),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 22, color: AppTheme.v3Black),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: AppTheme.inter(
+                  12.5,
+                  weight: FontWeight.w600,
+                  color: AppTheme.v3Black,
+                ),
               ),
             ],
           ),

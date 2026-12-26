@@ -232,43 +232,53 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 22),
 
               // Popular trips header
-              Text(
-                'Popular trips',
-                style: AppTheme.inter(20, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 12),
-
-              // 2-column popular trip cards: Assam & Meghalaya
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: _PopularTripCard(
-                      label: 'Assam',
-                      assetPath: 'assets/images/figma/dest_assam.png',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              V3TourDetailScreen(package: kV3Packages[1]),
-                        ),
-                      ),
-                    ),
+                  Text(
+                    'Popular trips',
+                    style: AppTheme.inter(20, weight: FontWeight.w700),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _PopularTripCard(
-                      label: 'Meghalaya',
-                      assetPath: 'assets/images/packages/meghalaya.jpg',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              V3TourDetailScreen(package: kV3Packages[2]),
-                        ),
+                  GestureDetector(
+                    onTap: () => onSelectTab?.call(1),
+                    child: Text(
+                      'See all →',
+                      style: AppTheme.inter(
+                        13,
+                        weight: FontWeight.w600,
+                        color: AppTheme.v3Green,
                       ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              // Rich 2-column grid of all 8 Northeast India popular trips
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: kV3Packages.length - 1, // Assam through Tripura
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 0.92,
+                ),
+                itemBuilder: (ctx, i) {
+                  final pkg = kV3Packages[i + 1];
+                  return _PopularTripCard(
+                    label: pkg.state,
+                    subtitle: '${pkg.duration} · from ${pkg.price}',
+                    assetPath: pkg.image,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => V3TourDetailScreen(package: pkg),
+                      ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 24),
 
@@ -353,11 +363,13 @@ class _ServiceTile extends StatelessWidget {
 
 class _PopularTripCard extends StatelessWidget {
   final String label;
+  final String? subtitle;
   final String assetPath;
   final VoidCallback onTap;
 
   const _PopularTripCard({
     required this.label,
+    this.subtitle,
     required this.assetPath,
     required this.onTap,
   });
@@ -369,28 +381,43 @@ class _PopularTripCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              height: 120,
-              width: double.infinity,
-              child: Image.asset(
-                assetPath,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    Container(color: AppTheme.v3MapTint),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: double.infinity,
+                child: Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: AppTheme.v3MapTint),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTheme.inter(
-              16,
-              weight: FontWeight.w600,
+              15,
+              weight: FontWeight.w700,
               color: AppTheme.v3Black,
             ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.inter(
+                11.5,
+                color: AppTheme.v3TextSecondary,
+              ),
+            ),
+          ],
         ],
       ),
     );
