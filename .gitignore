@@ -1,5 +1,6 @@
 node_modules/
 .env
+rhinovoyage_app/android/app/google-services.json
 *.docx
 .DS_Store
 Thumbs.db
