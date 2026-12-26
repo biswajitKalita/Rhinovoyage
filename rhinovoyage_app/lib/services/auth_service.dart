@@ -92,6 +92,59 @@ class AuthService {
     }
   }
 
+  static const String _defaultGoogleClientId =
+      '594259583569-3pj03um6vqosf6qe9v44r64jj80gtq4b.apps.googleusercontent.com';
+
+  // Fetch Google OAuth Client ID from backend with instant fallback
+  static Future<String> getGoogleClientId() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/google-client-id'))
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true &&
+            data['clientId'] != null &&
+            data['clientId'].toString().isNotEmpty) {
+          return data['clientId'].toString();
+        }
+      }
+    } catch (_) {
+      // Fall back to known public Client ID if Render is rate-limiting or waking up
+    }
+    return _defaultGoogleClientId;
+  }
+
+  // Authenticate Google ID Token with backend POST /api/auth/google
+  static Future<Map<String, dynamic>> signInWithGoogle(String idToken) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/google'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'credential': idToken}),
+          )
+          .timeout(const Duration(seconds: 12));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('token', data['token']);
+        await prefs.setString('user', jsonEncode(data['user']));
+        return {'success': true, 'user': data['user']};
+      }
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Google sign-in failed.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Network error connecting to RhinoVoyage backend.',
+      };
+    }
+  }
+
   // Logout
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();

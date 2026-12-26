@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../widgets/figma_components.dart';
+import '../widgets/v3_components.dart';
 import 'main_navigation.dart';
 
+/// V3 · Pro Travel App confirmation screen matching Figma frame "07 Sent"
 class BookingSentScreen extends StatelessWidget {
   final Map<String, dynamic> booking;
   final String summaryTitle;
@@ -19,97 +20,57 @@ class BookingSentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bookingId = (booking['id'] ?? booking['_id'] ?? 'RV-PENDING').toString();
-    final refCode = bookingId.length > 10
-        ? bookingId.substring(0, 10).toUpperCase()
-        : bookingId.toUpperCase();
-
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: AppTheme.v3White,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const RhinoBrandBanner(height: 120, borderRadius: 24),
-              const SizedBox(height: 20),
+              const Spacer(flex: 2),
               Text(
-                'Request sent.\nOur executive will call you shortly.',
-                style: AppTheme.playfair(30, color: AppTheme.textPrimary, height: 1.25),
+                '✓',
+                textAlign: TextAlign.center,
+                style: AppTheme.inter(
+                  88,
+                  weight: FontWeight.w700,
+                  color: AppTheme.v3Green,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Request sent',
+                textAlign: TextAlign.center,
+                style: AppTheme.inter(
+                  28,
+                  weight: FontWeight.w700,
+                  color: AppTheme.v3Black,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Track updates in your App Dashboard & email.',
-                style: AppTheme.nunito(
-                  17,
-                  weight: FontWeight.w600,
-                  color: AppTheme.primaryGreen,
+                'We’ll confirm within 30 minutes.',
+                textAlign: TextAlign.center,
+                style: AppTheme.inter(
+                  16,
+                  color: AppTheme.v3TextSecondary,
                 ),
               ),
-              const SizedBox(height: 18),
-
-              const RhinoAssuranceBanner(
-                title: 'Price discussed on call with our executive',
-                body:
-                    'Our local executive will call you shortly to discuss your requirements and finalize the fare. Once confirmed, the agreed price will appear in your My Trips dashboard and email.',
-                usePlayfairTitle: true,
-              ),
-              const SizedBox(height: 18),
-
-              // Pending request summary card (No upfront price shown)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.borderCream),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$refCode · PENDING EXECUTIVE CALL',
-                      style: AppTheme.nunito(
-                        12,
-                        weight: FontWeight.w700,
-                        color: AppTheme.primaryGreen,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      summaryTitle,
-                      style: AppTheme.playfair(23, color: AppTheme.textPrimary),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '$dateRange · $travelersText\nTrip Price: Pending discussion with executive (appears in My Trips once confirmed)',
-                      style: AppTheme.nunito(
-                        14,
-                        color: AppTheme.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-
-              RhinoPrimaryButton(
-                label: 'View My Trips',
+              const Spacer(flex: 3),
+              V3PrimaryButton(
+                label: 'Track booking',
                 onPressed: () => Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const MainNavigation(initialIndex: 4),
+                    builder: (_) => const MainNavigation(initialIndex: 2),
                   ),
                   (route) => false,
                 ),
               ),
               const SizedBox(height: 12),
-              RhinoSecondaryButton(
-                label: 'Back to Explore',
+              V3SecondaryButton(
+                label: 'Back to home',
                 onPressed: () => Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(

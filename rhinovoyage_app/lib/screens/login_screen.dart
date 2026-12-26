@@ -1,118 +1,99 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../theme/app_theme.dart';
-import '../widgets/figma_components.dart';
+import '../widgets/v3_components.dart';
 import '../services/auth_service.dart';
 import 'main_navigation.dart';
 import 'admin_dashboard_screen.dart';
 import 'driver_dashboard_screen.dart';
-import 'forgot_password_screen.dart';
-import 'terms_screen.dart';
-import 'privacy_screen.dart';
 
+/// V3 · Pro Travel App Sign-In screen matching Figma frame "01 Sign in"
 class LoginScreen extends StatefulWidget {
-  final bool initialCreateAccount;
-  final bool returnOnSuccess;
-
-  const LoginScreen({
-    super.key,
-    this.initialCreateAccount = false,
-    this.returnOnSuccess = false,
-  });
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late bool _isLogin;
-  bool _isLoading = false;
-  bool _obscurePassword = true;
-  String _selectedRole = 'user'; // 'user', 'driver', 'admin'
-  bool _showPartnerRolePicker = false;
+  bool _googleLoading = false;
 
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _isLogin = !widget.initialCreateAccount;
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    _nameController.dispose();
-    _phoneController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    if (email.isEmpty || password.isEmpty) {
-      _showToast('Please enter your email address and password.');
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    Map<String, dynamic> result;
-    if (_isLogin) {
-      result = await AuthService.login(email, password, _selectedRole);
-    } else {
-      final name = _nameController.text.trim();
-      final phone = _phoneController.text.trim();
-      if (name.isEmpty || phone.isEmpty) {
-        setState(() => _isLoading = false);
-        _showToast('Please fill your full name and contact phone.');
+  Future<void> _handleGoogleSignIn() async {
+    if (_googleLoading) return;
+    setState(() => _googleLoading = true);
+    try {
+      final clientId = await AuthService.getGoogleClientId();
+      if (clientId.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not fetch Google Client ID from backend.'),
+            ),
+          );
+        }
         return;
       }
-      result = await AuthService.register(
-        name,
-        email,
-        password,
-        phone,
-        _selectedRole,
+
+      final googleSignIn = GoogleSignIn(
+        clientId: clientId,
+        scopes: const ['email', 'profile'],
       );
-    }
+      final account = await googleSignIn.signIn();
+      if (account == null) return; // user cancelled
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (result['success'] == true) {
-      if (widget.returnOnSuccess && Navigator.canPop(context)) {
-        Navigator.pop(context, true);
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Google did not return an ID token. Check OAuth authorized origins.',
+              ),
+            ),
+          );
+        }
         return;
       }
-      final role = result['user']?['role'] ?? 'user';
-      Widget nextScreen = const MainNavigation();
-      if (role == 'admin') {
-        nextScreen = const AdminDashboardScreen();
-      } else if (role == 'driver') {
-        nextScreen = const DriverDashboardScreen();
+
+      final res = await AuthService.signInWithGoogle(idToken);
+      if (!mounted) return;
+      if (res['success'] == true) {
+        _goHome(res['user']);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(res['message']?.toString() ?? 'Google sign-in failed.'),
+          ),
+        );
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Google Sign-In error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _googleLoading = false);
+    }
+  }
+
+  void _goHome([Map<String, dynamic>? user]) {
+    final role = user?['role'];
+    if (role == 'admin') {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => nextScreen),
+        MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
         (route) => false,
       );
-    } else {
-      _showToast(result['message'] ?? 'Authentication failed.');
+      return;
     }
-  }
-
-  void _showToast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
-  void _exploreAsGuest() {
-    if (widget.returnOnSuccess && Navigator.canPop(context)) {
-      Navigator.pop(context, false);
+    if (role == 'driver') {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const DriverDashboardScreen()),
+        (route) => false,
+      );
       return;
     }
     Navigator.pushAndRemoveUntil(
@@ -122,301 +103,242 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _handleGoogleTap() {
-    _showToast(
-      'Sign in using your Gmail address below, or connect Google Sign-In credentials in Firebase/OAuth config.',
+  void _openAuthSheet({required bool isRegister}) {
+    final nameCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    bool loading = false;
+    String? error;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                20,
+                24,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppTheme.v3Divider,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      isRegister ? 'Create your account' : 'Continue with phone / email',
+                      style: AppTheme.inter(22, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 16),
+                    if (isRegister) ...[
+                      V3InputField(
+                        label: 'Full name',
+                        hint: 'Enter your name',
+                        controller: nameCtrl,
+                      ),
+                      const SizedBox(height: 10),
+                      V3InputField(
+                        label: 'Phone number',
+                        hint: '+91 98648 20229',
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    V3InputField(
+                      label: isRegister ? 'Email address' : 'Email or phone',
+                      hint: 'you@example.com',
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 10),
+                    V3InputField(
+                      label: 'Password',
+                      hint: 'Enter password',
+                      controller: passCtrl,
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        error!,
+                        style: AppTheme.inter(13, color: AppTheme.errorText),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    V3PrimaryButton(
+                      label: isRegister ? 'Register & continue' : 'Continue',
+                      loading: loading,
+                      onPressed: () async {
+                        final email = emailCtrl.text.trim();
+                        final pass = passCtrl.text.trim();
+                        if (email.isEmpty || pass.isEmpty) {
+                          setSheetState(() => error = 'Please enter your details.');
+                          return;
+                        }
+                        setSheetState(() {
+                          loading = true;
+                          error = null;
+                        });
+                        try {
+                          Map<String, dynamic> res;
+                          if (isRegister) {
+                            res = await AuthService.register(
+                              nameCtrl.text.trim(),
+                              email,
+                              pass,
+                              phoneCtrl.text.trim(),
+                              'user',
+                            );
+                          } else {
+                            res = await AuthService.login(email, pass, 'user');
+                          }
+                          if (res['success'] == true) {
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) _goHome(res['user']);
+                          } else {
+                            setSheetState(() {
+                              error = res['message']?.toString() ?? 'Authentication failed.';
+                            });
+                          }
+                        } catch (e) {
+                          setSheetState(() => error = 'Unable to connect. Try browsing as guest.');
+                        } finally {
+                          setSheetState(() => loading = false);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    V3SecondaryButton(
+                      label: 'Continue as guest',
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _goHome();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final screenH = MediaQuery.of(context).size.height;
+    final heroH = (screenH * 0.54).clamp(320.0, 480.0);
+
     return Scaffold(
-      backgroundColor: AppTheme.cream,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_isLogin) ...[
-                const RhinoBrandBanner(height: 112, borderRadius: 24),
-                const SizedBox(height: 20),
-              ],
-              Text(
-                _isLogin
-                    ? 'Your next journey starts here'
-                    : 'Make room for more journeys',
-                style: AppTheme.playfair(28, color: AppTheme.textPrimary),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _isLogin
-                    ? 'Sign in to book, track trips and keep every detail together.'
-                    : 'One account for bookings, updates and invoices.',
-                style: AppTheme.nunito(14, color: AppTheme.textSecondary),
-              ),
-              const SizedBox(height: 18),
-
-              // Authentication tabs matching Figma 03 · Sign in (#F0E8D8 pill)
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppTheme.borderCream,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Row(
-                  children: [
-                    _buildAuthTab('Log in', _isLogin, () {
-                      setState(() => _isLogin = true);
-                    }),
-                    const SizedBox(width: 6),
-                    _buildAuthTab('Create account', !_isLogin, () {
-                      setState(() => _isLogin = false);
-                    }),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Continue with Google button
-              RhinoSecondaryButton(
-                label: 'Continue with Google',
-                leading: const GoogleLogoMark(size: 20),
-                onPressed: _handleGoogleTap,
-              ),
-              const SizedBox(height: 16),
-
-              Center(
-                child: Text(
-                  _isLogin
-                      ? 'or use your email'
-                      : 'or create an account with email',
-                  style: AppTheme.nunito(12, color: AppTheme.textMuted),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              if (!_isLogin) ...[
-                RhinoLabeledField(
-                  label: 'Full name',
-                  controller: _nameController,
-                  hint: 'Your full name',
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              RhinoLabeledField(
-                label: _isLogin ? 'Email address' : 'Email address · Required',
-                controller: _emailController,
-                hint: 'you@gmail.com',
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 14),
-
-              RhinoLabeledField(
-                label: 'Password',
-                controller: _passwordController,
-                hint: _isLogin
-                    ? 'Enter your password'
-                    : 'Create a secure password',
-                obscureText: _obscurePassword,
-                suffix: TextButton(
-                  onPressed: () {
-                    setState(() => _obscurePassword = !_obscurePassword);
-                  },
-                  child: Text(
-                    _obscurePassword ? 'Show' : 'Hide',
-                    style: AppTheme.nunito(
-                      13,
-                      weight: FontWeight.w600,
-                      color: AppTheme.primaryGreen,
-                    ),
-                  ),
-                ),
-              ),
-
-              if (!_isLogin) ...[
-                const SizedBox(height: 14),
-                RhinoLabeledField(
-                  label: 'Contact phone',
-                  controller: _phoneController,
-                  hint: '+91  Your phone number',
-                  keyboardType: TextInputType.phone,
-                  helperText: 'For your driver and trip coordination only.',
-                ),
-                const SizedBox(height: 12),
-                Wrap(
+      backgroundColor: AppTheme.v3White,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top hero image
+          SizedBox(
+            width: double.infinity,
+            height: heroH,
+            child: Image.asset(
+              'assets/images/figma/dest_assam.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(color: AppTheme.v3MapTint),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 26, 24, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'By creating an account, you agree to our ',
-                      style: AppTheme.nunito(12, color: AppTheme.textMuted),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const TermsScreen()),
+                      'Go anywhere in\nNortheast India',
+                      style: AppTheme.inter(
+                        32,
+                        weight: FontWeight.w700,
+                        color: AppTheme.v3Black,
+                        height: 1.18,
                       ),
-                      child: Text(
-                        'Terms',
-                        style: AppTheme.nunito(
-                          12,
-                          weight: FontWeight.w700,
-                          color: AppTheme.primaryGreen,
+                    ),
+                    const Spacer(),
+                    V3PrimaryButton(
+                      label: 'Continue with phone',
+                      onPressed: () => _openAuthSheet(isRegister: false),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: _googleLoading ? null : _handleGoogleSignIn,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.v3Surface,
+                          foregroundColor: AppTheme.v3Black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
+                        child: _googleLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppTheme.v3Black,
+                                ),
+                              )
+                            : Text(
+                                'Continue with Google',
+                                style: AppTheme.inter(
+                                  16,
+                                  weight: FontWeight.w600,
+                                  color: AppTheme.v3Black,
+                                ),
+                              ),
                       ),
                     ),
-                    Text(
-                      ' & ',
-                      style: AppTheme.nunito(12, color: AppTheme.textMuted),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const PrivacyScreen()),
-                      ),
-                      child: Text(
-                        'Privacy Policy.',
-                        style: AppTheme.nunito(
-                          12,
-                          weight: FontWeight.w700,
-                          color: AppTheme.primaryGreen,
+                    const SizedBox(height: 20),
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => _openAuthSheet(isRegister: true),
+                        child: Text(
+                          'New here? Register',
+                          style: AppTheme.inter(
+                            14,
+                            weight: FontWeight.w600,
+                            color: AppTheme.v3Green,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-              ] else ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: GestureDetector(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ForgotPasswordScreen(),
-                      ),
-                    ),
-                    child: Text(
-                      'Forgot password?',
-                      style: AppTheme.nunito(
-                        13,
-                        weight: FontWeight.w600,
-                        color: AppTheme.primaryGreen,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-
-              if (_showPartnerRolePicker) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.forestTint,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      _roleChip('Traveler', 'user'),
-                      const SizedBox(width: 6),
-                      _roleChip('Driver', 'driver'),
-                      const SizedBox(width: 6),
-                      _roleChip('Admin', 'admin'),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 20),
-              RhinoPrimaryButton(
-                label: _isLogin ? 'Log in with email' : 'Create account',
-                isLoading: _isLoading,
-                onPressed: _submit,
               ),
-              const SizedBox(height: 12),
-              RhinoSecondaryButton(
-                label: 'Explore as a guest',
-                onPressed: _exploreAsGuest,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Guests can browse freely. Sign in before sending a booking request; your trip draft stays saved.',
-                style: AppTheme.nunito(12, color: AppTheme.textMuted),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _showPartnerRolePicker = !_showPartnerRolePicker;
-                      if (!_showPartnerRolePicker) _selectedRole = 'user';
-                    });
-                  },
-                  child: Text(
-                    _showPartnerRolePicker
-                        ? 'Hide partner & admin portal switch'
-                        : 'Driver or Admin portal sign-in',
-                    style: AppTheme.nunito(
-                      12,
-                      weight: FontWeight.w600,
-                      color: AppTheme.primaryGreen,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAuthTab(String title, bool selected, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            title,
-            style: AppTheme.nunito(
-              14,
-              weight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? AppTheme.primaryGreen : AppTheme.textSecondary,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _roleChip(String label, String role) {
-    final active = _selectedRole == role;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedRole = role),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: active ? AppTheme.primaryGreen : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTheme.nunito(
-              12,
-              weight: FontWeight.w700,
-              color: active ? Colors.white : AppTheme.primaryGreen,
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

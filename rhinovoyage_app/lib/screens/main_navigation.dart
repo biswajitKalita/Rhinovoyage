@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
-import 'fleet_screen.dart';
-import 'explore_screen.dart';
-import 'custom_trip_screen.dart';
-import 'bookings_screen.dart';
+import 'v3_screens.dart';
 
+/// V3 · Pro Travel App 4-tab navigation shell matching Figma Tab bar
 class MainNavigation extends StatefulWidget {
   final int initialIndex;
 
@@ -21,47 +19,45 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 4);
+    _currentIndex = widget.initialIndex.clamp(0, 3);
   }
 
   void _switchTab(int index) {
-    setState(() => _currentIndex = index.clamp(0, 4));
+    setState(() => _currentIndex = index.clamp(0, 3));
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> screens = [
+    final screens = [
       HomeScreen(onSelectTab: _switchTab),
-      const FleetScreen(),
-      const ExploreScreen(),
-      const CustomTripScreen(),
-      BookingsScreen(onSelectTab: _switchTab),
+      const V3ToursScreen(),
+      const V3ActivityScreen(),
+      const V3AccountScreen(),
     ];
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: AppTheme.v3White,
       body: IndexedStack(
         index: _currentIndex,
         children: screens,
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.v3White,
           border: Border(
-            top: BorderSide(color: AppTheme.borderCream, width: 1),
+            top: BorderSide(color: AppTheme.v3Divider, width: 1),
           ),
         ),
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: SizedBox(
+            height: 68,
             child: Row(
               children: [
-                _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Explore'),
-                _navItem(1, Icons.directions_car_outlined, Icons.directions_car_rounded, 'Fleet'),
-                _navItem(2, Icons.map_outlined, Icons.map_rounded, 'Packages'),
-                _navItem(3, Icons.explore_outlined, Icons.explore_rounded, 'Custom'),
-                _navItem(4, Icons.luggage_outlined, Icons.luggage_rounded, 'My Trips'),
+                _tabItem(0, '⌂', 'Home'),
+                _tabItem(1, '▦', 'Trips'),
+                _tabItem(2, '≡', 'Activity'),
+                _tabItem(3, '○', 'Account'),
               ],
             ),
           ),
@@ -70,39 +66,35 @@ class _MainNavigationState extends State<MainNavigation> {
     );
   }
 
-  Widget _navItem(int index, IconData icon, IconData activeIcon, String label) {
-    final selected = _currentIndex == index;
+  Widget _tabItem(int index, String glyph, String label) {
+    final active = _currentIndex == index;
+    final color = active ? AppTheme.v3Black : AppTheme.v3TextMuted;
     return Expanded(
       child: GestureDetector(
         onTap: () => _switchTab(index),
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          decoration: BoxDecoration(
-            color: selected ? AppTheme.peachActive : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                selected ? activeIcon : icon,
-                size: 22,
-                color: selected ? AppTheme.primaryGreen : AppTheme.textMuted,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              glyph,
+              style: AppTheme.inter(
+                22,
+                weight: FontWeight.w700,
+                color: color,
+                height: 1.0,
               ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.nunito(
-                  10,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppTheme.primaryGreen : AppTheme.textMuted,
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: AppTheme.inter(
+                12,
+                weight: FontWeight.w600,
+                color: color,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

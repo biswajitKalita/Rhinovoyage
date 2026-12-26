@@ -1,403 +1,289 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../widgets/figma_components.dart';
-import '../data/packages_data.dart';
-import '../services/catalog_service.dart';
-import '../services/notification_service.dart';
-import '../services/auth_service.dart';
-import 'notifications_screen.dart';
-import 'profile_screen.dart';
-import 'login_screen.dart';
-import 'package_detail_screen.dart';
-import 'vehicle_detail_screen.dart';
-import 'sivasagar_spotlight_screen.dart';
-import 'airport_transfer_screen.dart';
-import 'booking_engine_screen.dart';
+import 'v3_screens.dart';
 
-class HomeScreen extends StatefulWidget {
+/// V3 · Pro Travel App Home screen matching Figma frame "02 Home"
+class HomeScreen extends StatelessWidget {
   final ValueChanged<int>? onSelectTab;
 
   const HomeScreen({super.key, this.onSelectTab});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  List<FleetCategory> _fleet = CatalogService.defaultFleet;
-  List<TourPackage> _packages = allPackages;
-  int _unreadCount = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadLive();
-  }
-
-  Future<void> _loadLive() async {
-    final results = await Future.wait([
-      CatalogService.getFleetCategories(),
-      CatalogService.getPackages(),
-      NotificationService.getNotifications(),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _fleet = results[0] as List<FleetCategory>;
-      _packages = results[1] as List<TourPackage>;
-      final notifRes = results[2] as Map<String, dynamic>;
-      _unreadCount = (notifRes['unreadCount'] ?? 0) is int
-          ? notifRes['unreadCount'] as int
-          : int.tryParse('${notifRes['unreadCount']}') ?? 0;
-    });
-  }
-
-  Future<void> _openProfileOrLogin() async {
-    final user = await AuthService.getCurrentUser();
-    if (!mounted) return;
-    if (user == null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      ).then((_) => _loadLive());
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProfileScreen()),
-      ).then((_) => _loadLive());
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final previewFleet = _fleet.take(2).toList();
-    final featuredPkgs = _packages.take(2).toList();
-
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: AppTheme.v3White,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AppTheme.primaryGreen,
-          onRefresh: _loadLive,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Header: Brand logo + Sivasagar, Assam + Bell + Profile
-                _buildTopBar(),
-                const SizedBox(height: 22),
-
-                // 2. Hero card (Sivadol sunset background)
-                _buildHeroCard(),
-                const SizedBox(height: 24),
-
-                // 3. How will you explore? (4 services 2x2 grid)
-                Text(
-                  'How will you explore?',
-                  style: AppTheme.playfair(23, color: AppTheme.textPrimary),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _serviceTile(
-                      Icons.directions_car_outlined,
-                      'Car Rental →',
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BookingEngineScreen(
-                            selectedServiceType: 'car_rental',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    _serviceTile(
-                      Icons.map_outlined,
-                      'Tour Packages →',
-                      () => widget.onSelectTab?.call(2),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _serviceTile(
-                      Icons.explore_outlined,
-                      'Custom Trip →',
-                      () => widget.onSelectTab?.call(3),
-                    ),
-                    const SizedBox(width: 12),
-                    _serviceTile(
-                      Icons.flight_takeoff_rounded,
-                      'Airport Transfer →',
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const AirportTransferScreen(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // 4. Travel Assurance Strip (#ECF3ED)
-                _buildTravelAssurance(),
-                const SizedBox(height: 24),
-
-                // 5. Find your perfect ride (live Fleet preview)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Find your perfect ride',
-                        style: AppTheme.playfair(23, color: AppTheme.textPrimary),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => widget.onSelectTab?.call(1),
-                      child: Text(
-                        'View all →',
-                        style: AppTheme.nunito(
-                          12,
-                          weight: FontWeight.w700,
-                          color: AppTheme.primaryGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    for (int i = 0; i < previewFleet.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 12),
-                      Expanded(child: _fleetPreviewCard(previewFleet[i])),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 26),
-
-                // 6. Curated Northeast journeys
-                Text(
-                  'Curated Northeast journeys',
-                  style: AppTheme.playfair(23, color: AppTheme.textPrimary),
-                ),
-                const SizedBox(height: 14),
-                ...featuredPkgs.map(_buildPackageCard),
-                const SizedBox(height: 12),
-
-                // 7. Heritage Spotlight (#1B4332)
-                _buildHeritageSpotlight(),
-                const SizedBox(height: 24),
-
-                // 8. Why travel with RhinoVoyage? + Verified testimonial
-                Text(
-                  'Why travel with RhinoVoyage?',
-                  style: AppTheme.playfair(23, color: AppTheme.textPrimary),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Sanitized premium fleet · Expert local drivers\nCustomized tours · 24/7 roadside assistance',
-                  style: AppTheme.nunito(14, color: AppTheme.textSecondary),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '★★★★★  “A smooth and pleasant experience.”',
-                  style: AppTheme.nunito(
-                    15,
-                    weight: FontWeight.w600,
-                    color: AppTheme.goldText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Arup Jyoti Lahkar · Tezpur, Assam',
-                  style: AppTheme.nunito(12, color: AppTheme.textMuted),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 148,
-          height: 68,
-          child: Image.asset(
-            'assets/images/figma/logo_brand.png',
-            fit: BoxFit.contain,
-            alignment: Alignment.centerLeft,
-            errorBuilder: (_, _, _) => Image.asset(
-              'assets/images/logo.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.centerLeft,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Sivasagar, Assam',
-                style: AppTheme.nunito(12, color: AppTheme.textSecondary),
+              // Search pill: "⌕  Where to?"
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const V3WhereToScreen()),
+                ),
+                child: Container(
+                  width: double.infinity,
+                  height: 56,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppTheme.v3Surface,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '⌕  Where to?',
+                    style: AppTheme.inter(
+                      18,
+                      weight: FontWeight.w600,
+                      color: AppTheme.v3Black,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 16),
+
+              // 4 quick service tiles: Car, Tours, Custom, School & office
               Row(
                 children: [
                   Expanded(
-                    child: GestureDetector(
+                    child: _ServiceTile(
+                      label: 'Car',
+                      assetPath: 'assets/images/figma/fleet_suv.png',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const NotificationsScreen(),
-                        ),
-                      ).then((_) => _loadLive()),
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.notifications_none_rounded,
-                              size: 22,
-                              color: AppTheme.primaryGreen,
-                            ),
-                            if (_unreadCount > 0) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                '$_unreadCount',
-                                style: AppTheme.nunito(
-                                  12,
-                                  weight: FontWeight.w700,
-                                  color: AppTheme.errorRed,
-                                ),
-                              ),
-                            ],
-                          ],
+                          builder: (_) => const V3WhereToScreen(),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: _openProfileOrLogin,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                  Expanded(
+                    child: _ServiceTile(
+                      label: 'Tours',
+                      assetPath: 'assets/images/figma/dest_assam.png',
+                      onTap: () => onSelectTab?.call(1),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ServiceTile(
+                      label: 'Custom',
+                      assetPath: 'assets/images/packages/meghalaya.jpg',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const V3CustomTourScreen(),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        size: 22,
-                        color: AppTheme.primaryGreen,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ServiceTile(
+                      label: 'School & office',
+                      assetPath: 'assets/images/figma/fleet_bus.png',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const V3SchoolOfficeScreen(),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+              const SizedBox(height: 20),
 
-  Widget _buildHeroCard() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/figma/hero_sivadol.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-          Positioned.fill(
-            child: Container(
-              color: const Color(0xFF08170F).withValues(alpha: 0.54),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'EXPLORE THE UNEXPLORED',
-                  style: AppTheme.nunito(
-                    10,
-                    weight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: 0.9,
+              // Featured Sivasagar Spotlight Banner (editorial luxury style)
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const V3SivasagarScreen()),
+                ),
+                child: Container(
+                  width: double.infinity,
+                  height: 215,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x260D2B1E),
+                        blurRadius: 20,
+                        offset: Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'assets/images/sivadol.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              Container(color: AppTheme.v3MapTint),
+                        ),
+                        // Smooth cinematic gradient scrim
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0.0, 0.42, 1.0],
+                              colors: [
+                                Color(0x18000000),
+                                Color(0x10000000),
+                                Color(0xD60C1A13),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Top-left frosted badge
+                        Positioned(
+                          left: 16,
+                          top: 16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0x66111111),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.28),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              'HERITAGE SPOTLIGHT',
+                              style: AppTheme.inter(
+                                10,
+                                weight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Bottom editorial title + circular CTA button
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          bottom: 16,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Sivasagar, the Ahom capital',
+                                      style: AppTheme.inter(
+                                        19,
+                                        weight: FontWeight.w700,
+                                        color: Colors.white,
+                                        height: 1.18,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Rang Ghar · Shiva Dol · Talatal Ghar',
+                                      style: AppTheme.inter(
+                                        12,
+                                        weight: FontWeight.w500,
+                                        color: Colors.white.withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 20,
+                                  color: AppTheme.v3Black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Discover Northeast India’s Majestic Beauty',
-                  style: AppTheme.playfair(
-                    28,
-                    color: Colors.white,
-                    height: 1.28,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Assam’s premier travel partner',
-                  style: AppTheme.nunito(14, color: Colors.white),
-                ),
-                const SizedBox(height: 14),
-                RhinoPrimaryButton(
-                  label: 'Explore your next journey',
-                  onPressed: () => widget.onSelectTab?.call(2),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+              ),
+              const SizedBox(height: 22),
 
-  Widget _serviceTile(IconData icon, String label, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.borderCream),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 24, color: AppTheme.primaryGreen),
-              const SizedBox(height: 10),
+              // Popular trips header
               Text(
-                label,
-                style: AppTheme.nunito(
-                  15,
-                  weight: FontWeight.w600,
-                  color: AppTheme.primaryGreen,
+                'Popular trips',
+                style: AppTheme.inter(20, weight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+
+              // 2-column popular trip cards: Assam & Meghalaya
+              Row(
+                children: [
+                  Expanded(
+                    child: _PopularTripCard(
+                      label: 'Assam',
+                      assetPath: 'assets/images/figma/dest_assam.png',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              V3TourDetailScreen(package: kV3Packages[1]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _PopularTripCard(
+                      label: 'Meghalaya',
+                      assetPath: 'assets/images/packages/meghalaya.jpg',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              V3TourDetailScreen(package: kV3Packages[2]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Trust footer
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const V3ReviewsScreen()),
+                ),
+                child: Text(
+                  '★★★★★  Verified local drivers · 24/7 support',
+                  style: AppTheme.inter(
+                    13,
+                    color: AppTheme.v3TextSecondary,
+                  ),
                 ),
               ),
             ],
@@ -406,115 +292,56 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
 
-  Widget _buildTravelAssurance() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppTheme.forestTint,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          _assuranceStat('100%', 'Happy Customers'),
-          _assuranceStat('Verified', 'Local Drivers'),
-          _assuranceStat('24/7', 'Booking Support'),
-        ],
-      ),
-    );
-  }
+class _ServiceTile extends StatelessWidget {
+  final String label;
+  final String assetPath;
+  final VoidCallback onTap;
 
-  Widget _assuranceStat(String numText, String label) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            numText,
-            style: AppTheme.nunito(
-              15,
-              weight: FontWeight.w700,
-              color: AppTheme.primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: AppTheme.nunito(10, color: AppTheme.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
+  const _ServiceTile({
+    required this.label,
+    required this.assetPath,
+    required this.onTap,
+  });
 
-  Widget _fleetPreviewCard(FleetCategory cat) {
-    final avail = cat.isAvailable;
+  @override
+  Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        if (!avail) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${cat.displayName} is temporarily unavailable. Please choose Sedan or SUV.',
-              ),
-            ),
-          );
-          return;
-        }
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => VehicleDetailScreen(vehicle: cat)),
-        );
-      },
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        height: 98,
+        padding: const EdgeInsets.fromLTRB(7, 8, 7, 6),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.borderCream),
+          color: AppTheme.v3Surface,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               child: SizedBox(
-                height: 95,
+                height: 54,
                 width: double.infinity,
-                child: ColorFiltered(
-                  colorFilter: avail
-                      ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                      : const ColorFilter.matrix(<double>[
-                          0.2126, 0.7152, 0.0722, 0, 0,
-                          0.2126, 0.7152, 0.0722, 0, 0,
-                          0.2126, 0.7152, 0.0722, 0, 0,
-                          0, 0, 0, 0.65, 0,
-                        ]),
-                  child: Image.asset(cat.localAsset, fit: BoxFit.contain),
+                child: Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: AppTheme.v3MapTint),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const Spacer(),
             Text(
-              cat.displayName,
-              style: AppTheme.nunito(
-                16,
-                weight: FontWeight.w700,
-                color: avail ? AppTheme.primaryGreen : AppTheme.textGray,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              cat.seats,
-              style: AppTheme.nunito(12, color: AppTheme.textSecondary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              avail ? '● Available' : '● Not Available',
-              style: AppTheme.nunito(
-                11,
-                weight: FontWeight.w700,
-                color: avail ? AppTheme.primaryGreen : AppTheme.errorText,
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.inter(
+                10.5,
+                weight: FontWeight.w600,
+                color: AppTheme.v3Black,
+                height: 1.15,
               ),
             ),
           ],
@@ -522,93 +349,46 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
 
-  Widget _buildPackageCard(TourPackage pkg) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.borderCream),
-      ),
+class _PopularTripCard extends StatelessWidget {
+  final String label;
+  final String assetPath;
+  final VoidCallback onTap;
+
+  const _PopularTripCard({
+    required this.label,
+    required this.assetPath,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             child: SizedBox(
-              height: 160,
+              height: 120,
               width: double.infinity,
-              child: Image.asset(pkg.imageAsset, fit: BoxFit.cover),
+              child: Image.asset(
+                assetPath,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    Container(color: AppTheme.v3MapTint),
+              ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            '${pkg.duration} · Local driver included',
-            style: AppTheme.nunito(
-              12,
+            label,
+            style: AppTheme.inter(
+              16,
               weight: FontWeight.w600,
-              color: AppTheme.primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            pkg.title,
-            style: AppTheme.playfair(22, color: AppTheme.textPrimary),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Price finalized on executive call',
-            style: AppTheme.nunito(
-              14,
-              weight: FontWeight.w600,
-              color: AppTheme.primaryGreen,
-            ),
-          ),
-          const SizedBox(height: 10),
-          RhinoSecondaryButton(
-            label: 'View itinerary',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PackageDetailScreen(package: pkg),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeritageSpotlight() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppTheme.primaryGreen,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Stories of the Ahom capital',
-            style: AppTheme.playfair(24, color: Colors.white),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Discover Sivasagar’s monuments, culture and living heritage.',
-            style: AppTheme.nunito(14, color: Colors.white.withValues(alpha: 0.92)),
-          ),
-          const SizedBox(height: 14),
-          RhinoPrimaryButton(
-            label: 'Explore Sivasagar',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const SivasagarSpotlightScreen(),
-              ),
+              color: AppTheme.v3Black,
             ),
           ),
         ],
