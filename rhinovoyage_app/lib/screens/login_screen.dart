@@ -9,7 +9,9 @@ import 'driver_dashboard_screen.dart';
 
 /// V3 · Pro Travel App Sign-In screen matching Figma frame "01 Sign in"
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool returnOnSuccess;
+
+  const LoginScreen({super.key, this.returnOnSuccess = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -79,6 +81,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goHome([Map<String, dynamic>? user]) {
+    if (widget.returnOnSuccess) {
+      Navigator.pop(context, true);
+      return;
+    }
     final role = user?['role'];
     if (role == 'admin') {
       Navigator.pushAndRemoveUntil(
