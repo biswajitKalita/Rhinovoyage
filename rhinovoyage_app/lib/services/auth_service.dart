@@ -93,7 +93,7 @@ class AuthService {
   }
 
   static const String _defaultGoogleClientId =
-      '594259583569-3pj03um6vqosf6qe9v44r64jj80gtq4b.apps.googleusercontent.com';
+      '948276512640-k0jviqs3neh01trevc0alctid7gg5qpk.apps.googleusercontent.com';
 
   // Fetch Google OAuth Client ID from backend with instant fallback
   static Future<String> getGoogleClientId() async {
