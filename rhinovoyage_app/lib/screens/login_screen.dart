@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../theme/app_theme.dart';
@@ -36,8 +37,10 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      // On Android, pass the Web Client ID as serverClientId (passing clientId triggers ApiException: 10)
       final googleSignIn = GoogleSignIn(
-        clientId: clientId,
+        clientId: kIsWeb ? clientId : null,
+        serverClientId: kIsWeb ? null : clientId,
         scopes: const ['email', 'profile'],
       );
       final account = await googleSignIn.signIn();
