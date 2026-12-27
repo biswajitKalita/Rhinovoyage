@@ -75,26 +75,14 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/cars', require('./routes/cars'));
 app.use('/api/catalog', require('./routes/catalog'));
 
-// Health check endpoint
-app.get('/api/health', async (req, res) => {
-  let bCount = 0;
-  let uCount = 0;
-  try {
-    bCount = (await db.find('bookings')).length;
-    uCount = (await db.find('users')).length;
-  } catch (e) {}
-
+// Lightweight health check endpoint (no full-collection scans)
+app.get('/api/health', (req, res) => {
   res.json({
     success: true,
     status: 'healthy',
-    hasBrevoKey: !!(process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.startsWith('xkeysib-')),
-    emailFrom: process.env.EMAIL_FROM || 'info@rhinovoyage.com',
-    hasMongoUri: !!process.env.MONGO_URI,
     dbConnected: db.isConnected,
     dbMode: db.isConnected ? 'MongoDB Atlas' : 'Local JSON Fallback',
-    dbError: db.lastMongoError || null,
-    bookingsCount: bCount,
-    usersCount: uCount,
+    uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString()
   });
 });
@@ -104,7 +92,12 @@ app.get('/', (req, res) => {
   res.json({ success: true, message: 'RhinoVoyage API is running.' });
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-});
+// Export Express app for Vercel Serverless Functions
+module.exports = app;
+
+// Start standalone HTTP server only when run directly (e.g., local dev / VM)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  });
+}

@@ -1,21 +1,26 @@
 // Global Configuration for RhinoVoyage Frontend
 (function () {
   const isDirectBackend = window.location.port === '5000';
-  const forceLocal = typeof localStorage !== 'undefined' && localStorage.getItem('RHINO_USE_LOCAL_API') === 'true';
+  const forceLocal =
+    typeof localStorage !== 'undefined' &&
+    localStorage.getItem('RHINO_USE_LOCAL_API') === 'true';
+  const isHttpsHosted =
+    window.location.protocol === 'https:' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1';
 
   if (isDirectBackend || forceLocal) {
     window.API_BASE_URL = 'http://localhost:5000/api';
+  } else if (isHttpsHosted) {
+    // Same-origin Vercel Serverless API (24x7, zero CORS, no credit card, no Render sleep)
+    window.API_BASE_URL = `${window.location.origin}/api`;
   } else {
-    // Default to the live cloud backend on Render so that Live Server (5500/3000), file:///, and Vercel work seamlessly
-    window.API_BASE_URL = 'https://rhinovoyage.onrender.com/api';
+    // Local file:/// or Live Server preview fallback
+    window.API_BASE_URL = 'https://rhinovoyage.com/api';
   }
 
   // Global helper guaranteeing safe API URL
   window.getRhinoApiUrl = function () {
-    if (window.API_BASE_URL) return window.API_BASE_URL;
-    if (window.location.hostname === 'localhost' && window.location.port === '5000') {
-      return 'http://localhost:5000/api';
-    }
-    return 'https://rhinovoyage.onrender.com/api';
+    return window.API_BASE_URL || `${window.location.origin}/api`;
   };
 })();
