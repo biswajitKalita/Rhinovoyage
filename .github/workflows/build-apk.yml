@@ -49,8 +49,12 @@ jobs:
 
       - name: Print APK SHA-1 fingerprint (for Google Sign-In)
         run: |
-          if [ -f "$HOME/.android/debug.keystore" ]; then
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+          APK="rhinovoyage_app/build/app/outputs/flutter-apk/app-release.apk"
+          echo "=== Real APK Certificate Fingerprints ==="
+          keytool -printcert -jarfile "$APK" | grep -E "SHA1:|SHA256:" || true
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" | grep -E "SHA-1|SHA-256" || true
           fi
 
       - name: Upload APK artifact
