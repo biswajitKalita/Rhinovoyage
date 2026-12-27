@@ -2,92 +2,109 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 
-const RHINO_SYSTEM_PROMPT = `You are Rhino AI, the official 24/7 travel assistant for RhinoVoyage (Assam & Northeast India's premier travel, tour package, and chauffeur-driven fleet platform).
+const RHINO_SYSTEM_PROMPT = `You are Rhino AI, the official 24/7 AI travel assistant for RhinoVoyage (Assam & Northeast India's premier travel, tour package, and chauffeur-driven fleet platform).
 
-Always follow these facts accurately:
-- Company: RhinoVoyage, LKB Road, Amulapatty, Sivasagar, Assam 785640.
-- Contact: +91 9864820229, +91 9954253585, Email: info@rhinovoyage.com, Instagram: @rhinovoyage.
-- Core Services: Private AC car rentals with verified local drivers, curated tour packages across all 8 Northeast states, custom itineraries, airport transfers, and School & Corporate transport contracts.
-- Fleet (indicative starting fares):
-  • Sedan (Swift Dzire / Amaze or similar, 4+1 seats): from ₹2,800/day
-  • SUV / MUV (Innova Crysta / Ertiga or similar, 6–7 seats): from ₹4,500/day
-  • Tempo Traveller / Mini Bus (13–26 seats): from ₹12,000/day
-  • Luxury (Audi / BMW): on request / subject to availability
-- Tour Packages (indicative starting prices):
-  • Sivasagar Heritage Trail (2D/1N): from ₹1,999
-  • Explore Assam (7D/6N): from ₹16,500
-  • Explore Meghalaya (6D/5N): from ₹14,800
-  • Explore Arunachal (8D/7N): from ₹19,800
-  • Explore Nagaland (5D/4N): from ₹12,500
-  • Explore Sikkim (8D/7N): from ₹21,500
-  • Explore Mizoram (6D/5N): from ₹15,000
-  • Explore Manipur (5D/4N): from ₹12,800
-  • Explore Tripura (5D/4N): from ₹11,800
-- Important Pricing Rule: ALL shown prices are indicative starting amounts, NOT the final fare. After the user submits a booking request, a RhinoVoyage executive calls them to discuss requirements and confirm the exact price over the phone.
-- Fuel, tolls & parking are typically included in confirmed quotes. GST billing & invoices are available in the app under Activity / Your Booking.
-- Help users with: full day-by-day travel guides, accommodations/homestays/hotels recommendations, Inner Line Permits (ILP for Arunachal, Nagaland, Mizoram, Manipur), best seasons, packing, safety, local food, transport timing, and any doubts about the RhinoVoyage app or website.
-- Tone: warm, concise, expert, structured with clean bullet points and headings. Never invent fake booking IDs or claim to have charged a card.`;
+STRICT RULES & SCOPE (MUST ALWAYS FOLLOW):
+1. You ONLY answer questions related to:
+   - Northeast India travel (Assam, Meghalaya, Arunachal Pradesh, Nagaland, Sikkim, Mizoram, Manipur, Tripura)
+   - Domestic & global travel (destinations, itineraries, flights, hotels/accommodations, visas/permits, weather, packing, food, safety, budgets)
+   - RhinoVoyage company, services, fleet, tour packages, booking process, pricing policy, invoices/GST, cancellation, and School/Corporate transport.
+2. If the user asks ANY unrelated/random question (e.g., coding, math homework, politics, movies, sports scores, jokes, recipes unrelated to travel, general trivia, etc.), politely REFUSE in 1–2 short sentences:
+   "I’m Rhino AI, built exclusively to help with travel (Northeast India & worldwide) and RhinoVoyage services. Please ask me anything about trips, destinations, stays, or bookings!"
+3. Never lie about RhinoVoyage's service area:
+   - RhinoVoyage PRIMARILY operates chauffeur-driven cars, tour packages, and institutional transport across **Assam and all 8 Northeast India states**.
+   - For cities outside Northeast India (like Delhi, Mumbai, Goa, Dubai, etc.), be transparent: RhinoVoyage does not operate standard point-to-point cabs directly inside those cities, though we can gladly help plan a **complete travel guide** or a trip **from those cities to Northeast India** (e.g., fly to Guwahati/Dibrugarh/Bagdogra + RhinoVoyage pickup), and suggest calling **+91 9864820229** for custom inquiries.
+4. COMPANY FACTS:
+   - Office: LKB Road, Amulapatty, Sivasagar, Assam 785640
+   - Phone: +91 9864820229, +91 9954253585 | Email: info@rhinovoyage.com | Instagram: @rhinovoyage
+   - Fleet (indicative starting fares): Sedan ₹2,800/day, SUV/MUV ₹4,500/day, Tempo/Mini Bus ₹12,000/day, Luxury on request.
+   - Tour Packages (indicative starting fares): Sivasagar Heritage Trail (2D/1N) ₹1,999, Explore Assam (7D) ₹16,500, Explore Meghalaya (6D) ₹14,800, Explore Arunachal (8D) ₹19,800, Explore Nagaland (5D) ₹12,500, Explore Sikkim (8D) ₹21,500, Explore Mizoram (6D) ₹15,000, Explore Manipur (5D) ₹12,800, Explore Tripura (5D) ₹11,800.
+   - PRICING REGULATION: All prices shown are INDICATIVE starting rates, NOT the final amount. No online payment is taken upfront; after booking, a RhinoVoyage executive calls the customer within 30 minutes to confirm the exact fare, route, and driver.
+   - GST billing & invoices are accessible inside the app under Activity → Your booking.
+5. Tone: Helpful, honest, clear, well-structured, concise.`;
+
+function isOffTopicQuestion(q) {
+  const travelOrCompany = /(travel|trip|tour|visit|go to|flight|train|bus|cab|car|taxi|driver|suv|sedan|tempo|hotel|stay|resort|homestay|room|accommodat|itinerary|guide|plan|book|booking|cancel|refund|invoice|gst|bill|price|fare|cost|rate|budget|permit|ilp|visa|passport|weather|season|best time|pack|food|culture|festival|safety|airport|pickup|drop|school|office|corporate|rhinovoyage|rhino\s*voyage|contact|phone|email|whatsapp|address|office|assam|meghalaya|arunachal|nagaland|sikkim|mizoram|manipur|tripura|sivasagar|kaziranga|majuli|guwahati|dibrugarh|jorhat|shillong|cherrapunji|sohra|dawki|tawang|kohima|gangtok|delhi|mumbai|kolkata|bangalore|bengaluru|hyderabad|chennai|goa|kerala|rajasthan|jaipur|kashmir|ladakh|manali|shimla|agra|varanasi|dubai|thailand|bali|singapore|bhutan|nepal|europe|japan|london|paris|world|india|city|country|island|beach|mountain|lake|temple|park|safari)/i;
+
+  const obviouslyOffTopic = /(python|javascript|java|c\+\+|html|css|code|program|equation|algebra|calculus|integral|derivative|solve\s+\d|what is \d|who won|cricket score|football score|election|minister|president|write a poem|write a story|joke|meme|homework|essay about|crypto|bitcoin|stock market|share price)/i;
+
+  if (obviouslyOffTopic.test(q) && !travelOrCompany.test(q)) return true;
+  if (!travelOrCompany.test(q) && q.split(/\s+/).length >= 3) return true;
+  return false;
+}
 
 function buildBuiltInReply(message) {
-  const q = (message || '').toLowerCase();
+  const raw = (message || '').trim();
+  const q = raw.toLowerCase();
 
   // Greetings
-  if (/^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening))\b/.test(q.trim())) {
-    return `Namaste! I'm **Rhino AI**, your 24/7 Northeast India travel & RhinoVoyage guide. 🦏\n\nI can help you with:\n• **Full day-by-day itineraries** (Assam, Meghalaya, Arunachal, Sikkim, Nagaland, Mizoram, Manipur, Tripura)\n• **Indicative prices & fleet options** (Sedan, SUV, Tempo Traveller)\n• **Hotels, stays & homestay suggestions**\n• **Permits (ILP), best season, food & safety tips**\n• **How RhinoVoyage booking, GST invoices & support work**\n\nWhere would you like to travel?`;
+  if (/^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening))\b/.test(q)) {
+    return `Namaste! I’m **Rhino AI**, your 24/7 travel assistant for **Northeast India, global travel & RhinoVoyage**. 🦏\n\nI can help you with:\n• **Service availability & honest answers** about routes\n• **Full day-by-day guides & itineraries**\n• **Hotels, resorts & homestays**\n• **Fleet & indicative starting fares**\n• **Bookings, live tracking, GST invoices & permits (ILP)**\n\nWhere are you planning to travel?`;
+  }
+
+  // Strict guardrail: refuse non-travel / non-company questions
+  if (isOffTopicQuestion(q)) {
+    return `I’m **Rhino AI**, exclusively dedicated to **travel** (Northeast India & worldwide) and **RhinoVoyage services**.\n\nI can’t answer unrelated topics, but I’d love to help plan a trip, suggest hotels, check permits/seasons, or explain RhinoVoyage fares & bookings!`;
+  }
+
+  // Questions about traveling to / inside Delhi or other non-NE Indian / global cities
+  const outsideNeMatch = q.match(/\b(delhi|mumbai|kolkata|bangalore|bengaluru|hyderabad|chennai|pune|ahmedabad|jaipur|goa|kerala|rajasthan|kashmir|ladakh|manali|shimla|agra|varanasi|dubai|thailand|bali|singapore|bhutan|nepal|europe|japan|london|paris|usa|uk)\b/i);
+  if (outsideNeMatch) {
+    const place = outsideNeMatch[1].charAt(0).toUpperCase() + outsideNeMatch[1].slice(1).toLowerCase();
+    return `**Traveling to / from ${place} with RhinoVoyage**\n\n• **Service Area:** RhinoVoyage currently operates private AC cars, tour packages, and School/Office transport primarily across **Assam and all 8 Northeast India states**.\n• **Direct cabs inside ${place}:** We do **not** currently operate regular local cab service inside ${place}.\n• **Planning a ${place} → Northeast India trip?** Yes! Simply fly or take a train from **${place}** to **Guwahati (GAU)**, **Dibrugarh (DIB)**, **Jorhat (JRH)**, or **Bagdogra (IXB)** — and our local RhinoVoyage chauffeur will handle your complete pickup, sightseeing & drop across Assam, Meghalaya, Arunachal, Sikkim & more.\n\nFor any special group/custom request, call our executive directly at **+91 9864820229** or **+91 9954253585**.`;
   }
 
   // Sivasagar
   if (q.includes('sivasagar') || q.includes('rang ghar') || q.includes('shiva dol') || q.includes('talatal') || q.includes('charaideo')) {
-    return `**Sivasagar — The Ahom Capital (2 Days / 1 Night)**\n\n*Indicative starting price: **from ₹1,999** (private car & local driver)*\n\n**Day 1 – Royal Palaces & Tanks**\n• 09:00 AM: **Rang Ghar** (Asia's oldest surviving amphitheatre, 1744 AD)\n• 11:00 AM: **Talatal Ghar** (7-storey palace with secret underground tunnels)\n• 01:00 PM: Traditional Assamese lunch (Try *Masor Tenga* & *Duck curry*)\n• 03:00 PM: **Kareng Ghar** (Gargaon royal palace)\n• 05:30 PM: Sunset walk at **Joysagar Tank**\n\n**Day 2 – Sacred Temples & UNESCO Maidams**\n• 08:30 AM: **Shiva Dol** (104 ft, tallest Shiva temple in India)\n• 10:30 AM: **Charaideo Maidams** (UNESCO World Heritage royal burial mounds)\n• 02:00 PM: Drop back at Sivasagar / Jorhat / Dibrugarh\n\n**Best stays:** Hotel Deo Koranga, Brahmaputra Jungle Resort (nearby), or boutique town hotels in Amulapatty.\n**Best season:** October – March.\n\n*Note: Displayed prices are indicative starting rates — our executive will call after booking to confirm the exact fare.*`;
+    return `**Sivasagar — The Ahom Capital (2 Days / 1 Night)**\n\n*Indicative starting price: **from ₹1,999** (private car & local driver)*\n\n• **Day 1:** Rang Ghar (1744 AD), Talatal Ghar (underground palace), Kareng Ghar, Joysagar Tank sunset & local Assamese lunch.\n• **Day 2:** Shiva Dol (104 ft temple) & Charaideo Maidams (UNESCO World Heritage royal burial mounds).\n• **Stays:** Boutique hotels in Amulapatty / Sivasagar town or nearby eco-resorts.\n• **Best time:** October – March.\n\n*Note: Displayed prices are indicative starting rates — our executive calls after booking to confirm the exact fare.*`;
   }
 
   // Meghalaya
   if (q.includes('meghalaya') || q.includes('shillong') || q.includes('cherrapunji') || q.includes('sohra') || q.includes('dawki') || q.includes('mawlynnong')) {
-    return `**Explore Meghalaya — Complete Travel Guide (6 Days / 5 Nights)**\n\n*Indicative starting price: **from ₹14,800***\n\n• **Day 1:** Guwahati → Umiam Lake → Shillong (Police Bazaar)\n• **Day 2:** Shillong local (Elephant Falls, Shillong Peak, Don Bosco Museum, Ward's Lake)\n• **Day 3:** Shillong → Cherrapunji / Sohra (Nohkalikai Falls, Seven Sisters Falls, Mawsmai Cave)\n• **Day 4:** Nongriat Double Decker Living Root Bridge trek (start early!)\n• **Day 5:** Mawlynnong (Asia's cleanest village) → Dawki Umngot crystal river boating\n• **Day 6:** Laitlum Canyons sunrise → Return to Guwahati\n\n**Stays:**\n• *Shillong:* Police Bazaar / Laitumkhrah boutique hotels\n• *Cherrapunji:* Eco resorts & valley-view homestays\n• *Dawki / Shnongpdeng:* Riverside camps\n\n**Best season:** Oct–Apr for crystal-clear Dawki water; Jun–Sep for dramatic waterfalls.\n**Tip:** No ILP needed for Meghalaya (carry valid govt ID).\n\n*Exact fare is confirmed on call with our executive after you submit a booking request.*`;
+    return `**Explore Meghalaya — Complete Guide (6 Days / 5 Nights)**\n\n*Indicative starting price: **from ₹14,800***\n\n• **Day 1:** Guwahati → Umiam Lake → Shillong\n• **Day 2:** Shillong local (Elephant Falls, Shillong Peak, Don Bosco Museum)\n• **Day 3:** Cherrapunji / Sohra (Nohkalikai Falls, Seven Sisters Falls, Mawsmai Cave)\n• **Day 4:** Nongriat Double Decker Living Root Bridge trek\n• **Day 5:** Mawlynnong (cleanest village) → Dawki crystal river boating\n• **Day 6:** Laitlum Canyons → Return to Guwahati\n\n• **Permits:** No ILP required (carry valid govt ID).\n• **Best time:** Oct–Apr for crystal Dawki water; Jun–Sep for waterfalls.\n\n*Exact fare is confirmed on call with our executive after booking.*`;
   }
 
-  // Kaziranga / Assam
-  if (q.includes('kaziranga') || q.includes('assam') || q.includes('majuli') || q.includes('guwahati') || q.includes('rhino')) {
-    return `**Explore Assam — Wildlife, River Island & Heritage (7 Days / 6 Nights)**\n\n*Indicative starting price: **from ₹16,500***\n\n• **Day 1–2 (Guwahati):** Kamakhya Temple, Umananda Island, Brahmaputra sunset cruise & Kalakshetra\n• **Day 3–4 (Kaziranga):** Early morning **Elephant Safari** (Central/Western range) + Afternoon **Jeep Safari** + Orchid Park cultural show\n• **Day 5–6 (Majuli Island):** Nimati Ghat ferry → Kamalabari & Auniati Satras, mask-making village, sunset by the Brahmaputra\n• **Day 7 (Sivasagar):** Rang Ghar, Shiva Dol & Charaideo Maidams\n\n**Best time:** **November – April** (Kaziranga is closed May–Oct due to monsoons).\n**Stays:** Eco-lodges/resorts in Kohora (Kaziranga), bamboo cottages in Majuli, city hotels in Guwahati.\n\n*Final trip fare is discussed and confirmed by phone with our local executive.*`;
+  // Kaziranga / Assam (NOTE: intentionally does NOT match the word "rhino" so "rhino voyage" doesn't trigger Assam!)
+  if (q.includes('kaziranga') || q.includes('assam') || q.includes('majuli') || q.includes('guwahati') || q.includes('dibrugarh') || q.includes('jorhat')) {
+    return `**Explore Assam — Wildlife, Island & Heritage (7 Days / 6 Nights)**\n\n*Indicative starting price: **from ₹16,500***\n\n• **Day 1–2 (Guwahati):** Kamakhya Temple, Umananda Island & Brahmaputra cruise\n• **Day 3–4 (Kaziranga):** Elephant Safari & Jeep Safari + Orchid Park\n• **Day 5–6 (Majuli Island):** Nimati Ghat ferry, Satras & mask-making villages\n• **Day 7 (Sivasagar):** Rang Ghar, Shiva Dol & Charaideo Maidams\n\n• **Best time:** November – April (Kaziranga closes May–Oct for monsoon).\n\n*Final trip price is discussed and confirmed by phone with our local executive.*`;
   }
 
   // Arunachal / Tawang
   if (q.includes('arunachal') || q.includes('tawang') || q.includes('ziro') || q.includes('bomdila') || q.includes('sela')) {
-    return `**Explore Arunachal Pradesh (8 Days / 7 Nights)**\n\n*Indicative starting price: **from ₹19,800***\n\n• **Day 1:** Guwahati → Bhalukpong → Dirang\n• **Day 2:** Dirang Monastery, hot water spring & Sangti Valley\n• **Day 3:** Cross **Sela Pass (13,700 ft)** → Jaswant Garh → Tawang\n• **Day 4:** **Tawang Monastery**, War Memorial & Giant Buddha\n• **Day 5:** Madhuri Lake (Shonga-tser) & Bum La Pass (permit required)\n• **Day 6–7:** Bomdila Monastery & scenic return\n• **Day 8:** Drop at Guwahati\n\n**Permit Required:** **ILP (Inner Line Permit)** for Indian citizens; **PAP** for foreign nationals (apply online or ask our executive to help!).\n**Best season:** March–May (flowers) & Oct–Nov (clear snow peaks). Winter (Dec–Feb) brings heavy snowfall at Sela Pass.\n**Recommended vehicle:** SUV / MUV (Innova Crysta / Ertiga) for mountain comfort.`;
+    return `**Explore Arunachal Pradesh (8 Days / 7 Nights)**\n\n*Indicative starting price: **from ₹19,800***\n\n• **Route:** Guwahati → Bhalukpong → Dirang → Sela Pass (13,700 ft) → Tawang Monastery → Madhuri Lake / Bum La → Bomdila → Guwahati.\n• **Permit:** **ILP (Inner Line Permit)** required for Indian citizens.\n• **Best season:** Mar–May & Oct–Nov (snow at Sela Pass Dec–Feb).`;
   }
 
   // Sikkim
   if (q.includes('sikkim') || q.includes('gangtok') || q.includes('lachung') || q.includes('yumthang') || q.includes('pelling')) {
-    return `**Explore Sikkim (8 Days / 7 Nights)**\n\n*Indicative starting price: **from ₹21,500***\n\n• **Day 1–2 (Gangtok):** MG Marg, Rumtek Monastery, Ropeway & Banjhakri Falls\n• **Day 3:** Tsomgo Lake, Baba Mandir & Nathula Pass (permit needed, closed Mon–Tue)\n• **Day 4–5 (Lachung / Yumthang):** Valley of Flowers & Zero Point snow views\n• **Day 6–7 (Pelling):** Skywalk, Rabdentse Ruins & Kanchenjunga sunrise\n• **Day 8:** Return to NJP / Bagdogra\n\n**Best season:** Mar–May & Oct–Dec. **Tip:** Carry passport-size photos + Voter ID/Passport/Driving License for North Sikkim permits.`;
+    return `**Explore Sikkim (8 Days / 7 Nights)**\n\n*Indicative starting price: **from ₹21,500***\n\n• **Route:** Gangtok → Tsomgo Lake & Nathula Pass → Lachung / Yumthang Valley → Pelling → NJP / Bagdogra.\n• **Best season:** Mar–May & Oct–Dec.`;
   }
 
   // Nagaland / Mizoram / Manipur / Tripura
   if (q.includes('nagaland') || q.includes('kohima') || q.includes('hornbill') || q.includes('dzukou') || q.includes('mizoram') || q.includes('manipur') || q.includes('tripura')) {
-    return `**Seven Sisters Tour Options**\n\n• **Explore Nagaland (5 Days):** from **₹12,500** — Kohima War Cemetery, Kisama Heritage Village (Hornbill Festival in Dec), Khonoma & Dzukou Valley. *(ILP required)*\n• **Explore Mizoram (6 Days):** from **₹15,000** — Aizawl, Durtlang Hills, Reiek Heritage Village & Tamdil Lake. *(ILP required)*\n• **Explore Manipur (5 Days):** from **₹12,800** — Imphal, Kangla Fort, Ima Keithel & Loktak Lake floating phumdis. *(ILP required)*\n• **Explore Tripura (5 Days):** from **₹11,800** — Agartala, Ujjayanta Palace, Neermahal Water Palace & Unakoti. *(No ILP needed)*\n\n*All fares are indicative starting amounts — our executive confirms the final price by phone after booking.*`;
+    return `**Seven Sisters Tour Options**\n\n• **Nagaland (5D):** from **₹12,500** — Kohima, Kisama (Hornbill Festival), Dzukou Valley *(ILP required)*\n• **Mizoram (6D):** from **₹15,000** — Aizawl, Reiek, Tamdil Lake *(ILP required)*\n• **Manipur (5D):** from **₹12,800** — Imphal, Kangla Fort, Loktak Lake *(ILP required)*\n• **Tripura (5D):** from **₹11,800** — Agartala, Neermahal, Unakoti *(No ILP needed)*\n\n*Exact fare confirmed on call after booking.*`;
   }
 
   // Fleet / Price / Car
   if (q.includes('price') || q.includes('cost') || q.includes('fare') || q.includes('rate') || q.includes('car') || q.includes('suv') || q.includes('sedan') || q.includes('tempo') || q.includes('bus') || q.includes('fleet')) {
-    return `**RhinoVoyage Fleet & Indicative Prices**\n\n• **Sedan** (Swift Dzire / Amaze, 4+1 seats): **from ₹2,800/day**\n• **SUV / MUV** (Innova Crysta / Ertiga, 6–7 seats): **from ₹4,500/day**\n• **Tempo Traveller / Mini Bus** (13–26 seats): **from ₹12,000/day**\n• **Luxury** (Audi / BMW): **Available on special request**\n\n**Included:** Private AC vehicle, verified local driver, fuel, tolls & parking (confirmed on your quote).\n\n**Important Note:** Displayed amounts are **indicative starting rates**, not the final bill. After you submit a request in the app/website, our **local executive calls you** to discuss your exact route, dates & requirements and confirms the final price over the phone.`;
+    return `**RhinoVoyage Fleet & Indicative Fares**\n\n• **Sedan** (Swift Dzire / Amaze, 4+1 seats): **from ₹2,800/day**\n• **SUV / MUV** (Innova Crysta / Ertiga, 6–7 seats): **from ₹4,500/day**\n• **Tempo Traveller / Mini Bus** (13–26 seats): **from ₹12,000/day**\n• **Luxury** (Audi / BMW): **Available on request**\n\n*Note: Displayed prices are indicative starting fares, not the final bill. After booking, our local executive calls you to confirm the exact fare, fuel/toll inclusions & driver details.*`;
   }
 
-  // Hotels / Accommodation
+  // Hotels / Stays
   if (q.includes('hotel') || q.includes('stay') || q.includes('accommodat') || q.includes('resort') || q.includes('homestay') || q.includes('room')) {
-    return `**Accommodations & Stays Across Northeast India**\n\nWe help arrange or coordinate clean, verified stays matched to your budget:\n• **Budget / Homestays:** ₹1,200 – ₹2,500/night (authentic local hospitality & home-cooked food in Majuli, Mawlynnong, Ziro, Khonoma)\n• **Comfort 3-Star Hotels:** ₹2,500 – ₹5,000/night (Guwahati, Shillong, Sivasagar, Gangtok, Dibrugarh)\n• **Premium Resorts & Eco-Lodges:** ₹5,500 – ₹12,000+/night (Kaziranga wildlife lodges, Cherrapunji cliffside resorts, Tawang boutique stays)\n\nJust mention your preferred stay category in **Plan Your Own Trip** or **Special preferences**, and our executive will include it in your custom call quote!`;
+    return `**Accommodations Across Northeast India**\n\n• **Budget / Homestays:** ₹1,200 – ₹2,500/night (Majuli, Mawlynnong, Ziro, Khonoma)\n• **Comfort 3-Star Hotels:** ₹2,500 – ₹5,000/night (Guwahati, Shillong, Sivasagar, Gangtok)\n• **Premium Resorts & Eco-Lodges:** ₹5,500 – ₹12,000+/night (Kaziranga, Cherrapunji, Tawang)\n\nMention your stay preference in **Plan your own trip**, and our executive will include it in your custom quote!`;
   }
 
-  // Booking / Invoice / Platform / Contact / School / Corporate
-  if (q.includes('book') || q.includes('how') || q.includes('cancel') || q.includes('refund') || q.includes('invoice') || q.includes('gst') || q.includes('contact') || q.includes('phone') || q.includes('whatsapp') || q.includes('school') || q.includes('office') || q.includes('corporate')) {
-    return `**How RhinoVoyage Works**\n\n1. Choose a **Car**, **Tour Package**, **Custom Trip**, or **School & Office Transport** in the app or website.\n2. Submit your request — **no upfront online payment required!**\n3. Receive an instant confirmation alert in your app & email.\n4. Our executive **calls you within 30 minutes** to finalize your route, driver, stay & exact price.\n5. Track live status, download **GST invoices**, and view trip history under **Activity**.\n\n**24/7 Support & Contact**\n• Phone: **+91 9864820229** / **+91 9954253585**\n• Email: **info@rhinovoyage.com**\n• Office: **LKB Road, Amulapatty, Sivasagar, Assam 785640**\n• Instagram: **@rhinovoyage**`;
+  // Booking / Platform / Support
+  if (q.includes('book') || q.includes('cancel') || q.includes('refund') || q.includes('invoice') || q.includes('gst') || q.includes('contact') || q.includes('phone') || q.includes('whatsapp') || q.includes('school') || q.includes('office') || q.includes('corporate') || q.includes('address')) {
+    return `**How RhinoVoyage Works**\n\n1. Choose a **Car**, **Tour Package**, **Custom Trip**, or **School & Office Transport**.\n2. Submit your request — **no upfront online payment**!\n3. Our executive **calls you within 30 minutes** to confirm the exact fare & driver.\n4. Track **live 1-to-1 status updates** & **GST invoices** inside **Activity**.\n\n**Contact 24/7**\n• Phone: **+91 9864820229** / **+91 9954253585**\n• Email: **info@rhinovoyage.com**\n• Office: **LKB Road, Amulapatty, Sivasagar, Assam 785640**`;
   }
 
-  // Permit / ILP / Best time / Weather
-  if (q.includes('permit') || q.includes('ilp') || q.includes('best time') || q.includes('season') || q.includes('weather') || q.includes('month')) {
-    return `**Best Time & Permits for Northeast India**\n\n• **Best Overall Season:** **October – April** (pleasant weather, clear mountain views, Kaziranga open, crystal-clear Dawki river).\n• **Monsoon (June – Sept):** Best for Meghalaya's massive waterfalls & lush greenery (note: Kaziranga safaris stay closed May–Oct).\n• **Winter Snow (Dec – Feb):** Best for Tawang, Sela Pass & North Sikkim snow.\n\n**Inner Line Permit (ILP) Required:** Arunachal Pradesh, Nagaland, Mizoram, Manipur.\n**No Permit Needed:** Assam, Meghalaya, Tripura, Gangtok (special permits needed only for Nathula/North Sikkim).`;
+  // Permits / Season
+  if (q.includes('permit') || q.includes('ilp') || q.includes('best time') || q.includes('season') || q.includes('weather')) {
+    return `**Best Time & Permits (Northeast India)**\n\n• **Best season:** **Oct – Apr** (clear weather, Kaziranga open, crystal Dawki river).\n• **Monsoon (Jun – Sep):** Dramatic waterfalls in Meghalaya *(Kaziranga closed May–Oct)*.\n• **ILP Required:** Arunachal Pradesh, Nagaland, Mizoram, Manipur.\n• **No ILP Needed:** Assam, Meghalaya, Tripura, Gangtok.`;
   }
 
-  // Default smart helpful reply
-  return `I'm **Rhino AI**, your Northeast India & RhinoVoyage travel expert! 🦏\n\nI can create a **complete day-by-day guide**, suggest **hotels & homestays**, explain **permits (ILP) & best seasons**, share **indicative car/package prices**, or answer any question about **booking, GST invoices, and School/Office transport**.\n\nTry asking me:\n• *"Plan a 5-day Meghalaya trip with stays"*\n• *"Sivasagar 2-day heritage guide"*\n• *"Car rental prices for SUV and Tempo"*\n• *"Best time to visit Kaziranga & Majuli"*\n• *"How do I book and get my invoice?"*\n\nOr call our local executive anytime at **+91 9864820229**.`;
+  return `I’m **Rhino AI**, your 24/7 travel & RhinoVoyage guide. 🦏\n\nRhinoVoyage specializes in **Assam and all 8 Northeast India states** (private AC cars, tour packages, custom trips & School/Office transport), and I can also help with general **global travel advice, stays, itineraries, permits & fares**.\n\nTry asking:\n• *"Can I plan a Delhi to Guwahati + Meghalaya trip?"*\n• *"Sivasagar 2-day heritage guide"*\n• *"SUV & Tempo Traveller prices"*\n• *"Best time to visit Kaziranga"*`;
 }
 
 async function callGeminiIfConfigured(message, history, catalogSummary) {
@@ -120,13 +137,16 @@ async function callGeminiIfConfigured(message, history, catalogSummary) {
       },
       contents,
       generationConfig: {
-        temperature: 0.65,
-        maxOutputTokens: 700
+        temperature: 0.45,
+        maxOutputTokens: 650
       }
     })
   });
 
-  if (!resp.ok) return null;
+  if (!resp.ok) {
+    console.warn('Gemini API returned:', resp.status);
+    return null;
+  }
   const data = await resp.json();
   const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   return reply ? reply.trim() : null;
@@ -158,7 +178,9 @@ router.post('/chat', async (req, res) => {
     let reply = null;
     try {
       reply = await callGeminiIfConfigured(message, history, catalogSummary);
-    } catch (_) {}
+    } catch (e) {
+      console.warn('Gemini call error:', e.message);
+    }
 
     const poweredBy = reply ? 'gemini' : 'rhino-expert';
     if (!reply) {

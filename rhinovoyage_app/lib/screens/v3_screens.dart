@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/v3_components.dart';
@@ -2808,7 +2809,7 @@ class _V3InstitutionalBookingScreenState
 }
 
 // ---------------------------------------------------------------------------
-// 13 Activity (Tab 2)
+// 13 Activity (Tab 2 — Live 1-to-1 Booking Updates & History)
 // ---------------------------------------------------------------------------
 class V3ActivityScreen extends StatefulWidget {
   const V3ActivityScreen({super.key});
@@ -2819,101 +2820,318 @@ class V3ActivityScreen extends StatefulWidget {
 
 class _V3ActivityScreenState extends State<V3ActivityScreen> {
   List<Map<String, dynamic>> _bookings = [];
+  bool _loading = true;
+  bool _isLoggedIn = true;
+  Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Auto-refresh every 15s for live 1-to-1 updates from Admin Console
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _load(silent: true),
+    );
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    final user = await AuthService.getCurrentUser();
+    if (!mounted) return;
+    if (user == null) {
+      setState(() {
+        _isLoggedIn = false;
+        _bookings = [];
+        _loading = false;
+      });
+      return;
+    }
+
+    if (!silent) setState(() => _loading = true);
     try {
       final res = await BookingService.getMyBookings();
       if (!mounted) return;
       final list = res['bookings'];
-      if (res['success'] == true && list is List && list.isNotEmpty) {
+      if (res['success'] == true && list is List) {
         setState(() {
+          _isLoggedIn = true;
           _bookings = list.whereType<Map<String, dynamic>>().toList();
+          _loading = false;
         });
+        return;
       }
-    } catch (_) {
-      // Keep default upcoming row if backend unavailable
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _isLoggedIn = true;
+      _loading = false;
+    });
+  }
+
+  String _bookingTitle(Map<String, dynamic> b) {
+    final pkg = (b['packageName'] ?? '').toString().trim();
+    final pickup = (b['pickupLocation'] ?? '').toString().trim();
+    final drop = (b['dropLocation'] ?? '').toString().trim();
+    if (pickup.isNotEmpty && drop.isNotEmpty && pickup != drop) {
+      return '$pickup → $drop';
     }
+    if (pkg.isNotEmpty) return pkg;
+    if (pickup.isNotEmpty) return pickup;
+    return (b['vehicle'] ?? b['serviceType'] ?? 'RhinoVoyage Trip').toString();
+  }
+
+  String _statusLabel(String raw) {
+    final s = raw.toLowerCase().trim();
+    if (s.contains('complet')) return 'Trip completed';
+    if (s.contains('cancel') || s.contains('reject')) return 'Cancelled';
+    if (s.contains('driver') || s.contains('assign') || s.contains('progress')) {
+      return 'Driver assigned';
+    }
+    if (s.contains('confirm') || s.contains('approv')) return 'Confirmed';
+    return 'Waiting for confirmation';
+  }
+
+  Color _statusColor(String raw) {
+    final s = raw.toLowerCase().trim();
+    if (s.contains('complet') || s.contains('confirm') || s.contains('approv') || s.contains('driver') || s.contains('assign')) {
+      return AppTheme.v3Green;
+    }
+    if (s.contains('cancel') || s.contains('reject')) {
+      return AppTheme.errorText;
+    }
+    return const Color(0xFFB45309);
   }
 
   @override
   Widget build(BuildContext context) {
-    final rows = _bookings.isNotEmpty
-        ? _bookings
-        : [
-            {
-              'title': 'Sivasagar → Dibrugarh',
-              'status': 'Waiting for confirmation',
-              'id': 'RV-2026-01',
-            },
-          ];
+    final upcoming = _bookings.where((b) {
+      final s = (b['status'] ?? '').toString().toLowerCase();
+      return !s.contains('complet') && !s.contains('cancel') && !s.contains('reject');
+    }).toList();
+    final past = _bookings.where((b) {
+      final s = (b['status'] ?? '').toString().toLowerCase();
+      return s.contains('complet') || s.contains('cancel') || s.contains('reject');
+    }).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.v3White,
       body: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: RefreshIndicator(
+          color: AppTheme.v3Green,
+          onRefresh: () => _load(silent: false),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Activity',
-                  style: AppTheme.inter(28, weight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Upcoming',
-                  style: AppTheme.inter(
-                    15,
-                    weight: FontWeight.w600,
-                    color: AppTheme.v3TextSecondary,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Activity',
+                      style: AppTheme.inter(28, weight: FontWeight.w700),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh live status',
+                      onPressed: () => _load(silent: false),
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: AppTheme.v3Green,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 8),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: rows.length,
-                  itemBuilder: (ctx, i) {
-                    final b = rows[i];
-                    final title = (b['title'] ??
-                            b['pickupDrop'] ??
-                            b['vehicleType'] ??
-                            'Sivasagar → Dibrugarh')
-                        .toString();
-                    final status =
-                        (b['status'] ?? 'Waiting for confirmation').toString();
-                    return V3ListRow(
-                      title: title,
-                      subtitle: status,
-                      leading: const V3Thumb(
-                        assetPath: 'assets/images/figma/fleet_suv.png',
-                        size: 56,
-                        fit: BoxFit.contain,
+
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 60),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppTheme.v3Green),
+                  ),
+                )
+              else if (!_isLoggedIn)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 48, 12, 24),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.luggage_outlined,
+                        size: 52,
+                        color: AppTheme.v3TextMuted,
                       ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => V3BookingTrackingScreen(booking: b),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Sign in to see live trips',
+                        style: AppTheme.inter(18, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Track every booking confirmation, assigned driver & GST invoice in real time.',
+                        textAlign: TextAlign.center,
+                        style: AppTheme.inter(13.5, color: AppTheme.v3TextSecondary),
+                      ),
+                      const SizedBox(height: 20),
+                      V3PrimaryButton(
+                        label: 'Sign in',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LoginScreen()),
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
+                    ],
+                  ),
+                )
+              else if (_bookings.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 48, 12, 24),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.directions_car_outlined,
+                        size: 52,
+                        color: AppTheme.v3TextMuted,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'No bookings yet',
+                        style: AppTheme.inter(18, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Book a car, tour package, or custom trip and watch live 1-to-1 updates appear right here.',
+                        textAlign: TextAlign.center,
+                        style: AppTheme.inter(13.5, color: AppTheme.v3TextSecondary),
+                      ),
+                      const SizedBox(height: 20),
+                      V3PrimaryButton(
+                        label: 'Plan a ride',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const V3WhereToScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                if (upcoming.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                    child: Text(
+                      'Upcoming (${upcoming.length})',
+                      style: AppTheme.inter(
+                        14.5,
+                        weight: FontWeight.w700,
+                        color: AppTheme.v3TextSecondary,
+                      ),
+                    ),
+                  ),
+                  ...upcoming.map((b) => _bookingTile(b)),
+                ],
+                if (past.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+                    child: Text(
+                      'Completed & Past (${past.length})',
+                      style: AppTheme.inter(
+                        14.5,
+                        weight: FontWeight.w700,
+                        color: AppTheme.v3TextSecondary,
+                      ),
+                    ),
+                  ),
+                  ...past.map((b) => _bookingTile(b)),
+                ],
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bookingTile(Map<String, dynamic> b) {
+    final title = _bookingTitle(b);
+    final rawStatus = (b['status'] ?? 'pending').toString();
+    final label = _statusLabel(rawStatus);
+    final date = (b['pickupDate'] ?? '').toString();
+    final price = (b['finalPrice'] ?? b['confirmedPrice'] ?? b['price'] ?? '').toString().trim();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppTheme.v3Surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => V3BookingTrackingScreen(booking: b),
+            ),
+          );
+          _load(silent: true);
+        },
+        child: Row(
+          children: [
+            const V3Thumb(
+              assetPath: 'assets/images/figma/fleet_suv.png',
+              size: 56,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.inter(15.5, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    date.isNotEmpty ? '$label · $date' : label,
+                    style: AppTheme.inter(
+                      12.5,
+                      weight: FontWeight.w600,
+                      color: _statusColor(rawStatus),
+                    ),
+                  ),
+                  if (price.isNotEmpty && price != '0') ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Agreed fare: $price',
+                      style: AppTheme.inter(
+                        12,
+                        weight: FontWeight.w600,
+                        color: AppTheme.v3Black,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppTheme.v3TextMuted,
+            ),
+          ],
         ),
       ),
     );
@@ -2921,121 +3139,279 @@ class _V3ActivityScreenState extends State<V3ActivityScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 14 Booking tracking
+// 14 Booking tracking (Live 1-to-1 Cumulative Progress & Driver Details)
 // ---------------------------------------------------------------------------
-class V3BookingTrackingScreen extends StatelessWidget {
+class V3BookingTrackingScreen extends StatefulWidget {
   final Map<String, dynamic> booking;
   const V3BookingTrackingScreen({super.key, required this.booking});
 
   @override
+  State<V3BookingTrackingScreen> createState() =>
+      _V3BookingTrackingScreenState();
+}
+
+class _V3BookingTrackingScreenState extends State<V3BookingTrackingScreen> {
+  late Map<String, dynamic> _booking;
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _booking = Map<String, dynamic>.from(widget.booking);
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final res = await BookingService.getMyBookings();
+      final list = res['bookings'];
+      if (res['success'] == true && list is List) {
+        final targetId = (_booking['id'] ?? _booking['_id'] ?? '').toString();
+        for (final item in list) {
+          if (item is Map<String, dynamic>) {
+            final itemId = (item['id'] ?? item['_id'] ?? '').toString();
+            if (targetId.isNotEmpty && itemId == targetId) {
+              if (mounted) setState(() => _booking = item);
+              break;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final rawStatus = (_booking['status'] ?? 'pending').toString().toLowerCase();
+    final isCancelled =
+        rawStatus.contains('cancel') || rawStatus.contains('reject');
+    final isCompleted = rawStatus.contains('complet');
+    final hasDriver = isCompleted ||
+        rawStatus.contains('driver') ||
+        rawStatus.contains('assign') ||
+        rawStatus.contains('progress') ||
+        ((_booking['driverName'] ?? _booking['assignedDriver'] ?? '')
+            .toString()
+            .trim()
+            .isNotEmpty);
+    final isConfirmed =
+        hasDriver || rawStatus.contains('confirm') || rawStatus.contains('approv');
+
     final steps = [
       (label: 'Request sent', done: true),
-      (label: 'Confirmed', done: booking['status'] == 'confirmed'),
-      (label: 'Driver assigned', done: booking['status'] == 'driver_assigned'),
-      (label: 'Trip completed', done: booking['status'] == 'completed'),
+      (label: 'Confirmed', done: isConfirmed && !isCancelled),
+      (label: 'Driver assigned', done: hasDriver && !isCancelled),
+      (label: 'Trip completed', done: isCompleted && !isCancelled),
     ];
+
+    final refId = (_booking['id'] ?? _booking['_id'] ?? '').toString();
+    final driverName =
+        (_booking['driverName'] ?? _booking['assignedDriver'] ?? '').toString();
+    final driverPhone = (_booking['driverPhone'] ?? '').toString();
+    final vehicleNo = (_booking['vehicleNumber'] ?? '').toString();
+    final agreedPrice =
+        (_booking['finalPrice'] ?? _booking['confirmedPrice'] ?? _booking['price'] ?? '')
+            .toString();
 
     return Scaffold(
       backgroundColor: AppTheme.v3White,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: V3BackButton(),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Your booking',
-                  style: AppTheme.inter(28, weight: FontWeight.w700),
-                ),
-              ),
-              const SizedBox(height: 26),
-              ...steps.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
+        child: RefreshIndicator(
+          color: AppTheme.v3Green,
+          onRefresh: _refresh,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        s.done ? '●' : '○',
-                        style: AppTheme.inter(
-                          18,
-                          weight: FontWeight.w700,
-                          color: s.done
-                              ? AppTheme.v3Green
-                              : AppTheme.v3TextMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        s.label,
-                        style: AppTheme.inter(
-                          18,
-                          weight: s.done ? FontWeight.w600 : FontWeight.w400,
-                          color: s.done
-                              ? AppTheme.v3Black
-                              : AppTheme.v3TextSecondary,
+                      const V3BackButton(),
+                      IconButton(
+                        tooltip: 'Refresh status',
+                        onPressed: _refresh,
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          color: AppTheme.v3Green,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              V3ListRow(
-                title: 'Invoice & GST billing',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => InvoiceScreen(
-                      bookingId: (booking['id'] ?? booking['_id'] ?? 'RV-2026-01')
-                          .toString(),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    'Your booking',
+                    style: AppTheme.inter(28, weight: FontWeight.w700),
+                  ),
+                ),
+                if (refId.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                    child: Text(
+                      'Ref: ${refId.length > 10 ? refId.substring(0, 10).toUpperCase() : refId.toUpperCase()} · Live updates active',
+                      style: AppTheme.inter(
+                        12.5,
+                        weight: FontWeight.w600,
+                        color: AppTheme.v3Green,
+                      ),
+                    ),
+                  ),
+                if (isCancelled)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.errorBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'This booking was cancelled. Contact support for help.',
+                      style: AppTheme.inter(
+                        13.5,
+                        weight: FontWeight.w600,
+                        color: AppTheme.errorText,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                ...steps.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          s.done ? '●' : '○',
+                          style: AppTheme.inter(
+                            18,
+                            weight: FontWeight.w700,
+                            color: s.done
+                                ? AppTheme.v3Green
+                                : AppTheme.v3TextMuted,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          s.label,
+                          style: AppTheme.inter(
+                            18,
+                            weight: s.done ? FontWeight.w700 : FontWeight.w400,
+                            color: s.done
+                                ? AppTheme.v3Black
+                                : AppTheme.v3TextSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-              V3ListRow(
-                title: 'Cancellation policy',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TermsScreen()),
-                ),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: V3PrimaryButton(
-                  label: 'WhatsApp support',
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('WhatsApp: +91 98648 20229'),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: V3SecondaryButton(
-                  label: 'Call support',
-                  onPressed: () => Navigator.push(
+
+                // Driver & Fare Live Summary Card
+                if (driverName.isNotEmpty || (agreedPrice.isNotEmpty && agreedPrice != '0'))
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F7F4),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (agreedPrice.isNotEmpty && agreedPrice != '0')
+                          Text(
+                            'Confirmed fare: $agreedPrice',
+                            style: AppTheme.inter(
+                              15,
+                              weight: FontWeight.w700,
+                              color: AppTheme.v3Black,
+                            ),
+                          ),
+                        if (driverName.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Driver: $driverName${driverPhone.isNotEmpty ? ' · $driverPhone' : ''}',
+                            style: AppTheme.inter(13.5, weight: FontWeight.w600),
+                          ),
+                        ],
+                        if (vehicleNo.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Vehicle No: $vehicleNo',
+                            style: AppTheme.inter(
+                              12.5,
+                              color: AppTheme.v3TextSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 16),
+                V3ListRow(
+                  title: 'Invoice & GST billing',
+                  onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const V3HelpScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => InvoiceScreen(
+                        bookingId: refId.isNotEmpty ? refId : 'RV-2026-01',
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+                V3ListRow(
+                  title: 'Cancellation policy',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TermsScreen()),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: V3PrimaryButton(
+                    label: 'WhatsApp support',
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('WhatsApp: +91 98648 20229'),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: V3SecondaryButton(
+                    label: 'Call support',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const V3HelpScreen()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
