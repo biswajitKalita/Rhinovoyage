@@ -32,7 +32,19 @@ class DatabaseManager {
     });
 
     this._seedLocalCatalog();
+    this._connectPromise = null;
     this.connect();
+  }
+
+  async ensureConnected() {
+    if (this.isConnected && mongoose.connection.readyState === 1) return true;
+    if (!this._connectPromise) {
+      this._connectPromise = this.connect().finally(() => {
+        this._connectPromise = null;
+      });
+    }
+    await this._connectPromise;
+    return this.isConnected;
   }
 
   _seedLocalCatalog() {
@@ -146,7 +158,7 @@ class DatabaseManager {
       return;
     }
     try {
-      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
       this.isConnected = true;
       this.lastMongoError = null;
       console.log('MongoDB successfully connected.');
