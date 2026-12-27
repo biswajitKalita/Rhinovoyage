@@ -67,6 +67,14 @@ const seedAdminUser = async () => {
 // Seed admin asynchronously
 seedAdminUser().catch(err => console.error('Admin seed caught:', err.message));
 
+// Ensure MongoDB Atlas is connected before handling serverless API requests
+app.use('/api', async (req, res, next) => {
+  try {
+    await db.ensureConnected();
+  } catch (e) {}
+  next();
+});
+
 // Mount Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/bookings', require('./routes/bookings'));
@@ -76,12 +84,15 @@ app.use('/api/cars', require('./routes/cars'));
 app.use('/api/catalog', require('./routes/catalog'));
 
 // Lightweight health check endpoint (no full-collection scans)
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  await db.ensureConnected();
   res.json({
     success: true,
     status: 'healthy',
+    hasMongoUri: !!process.env.MONGO_URI,
     dbConnected: db.isConnected,
     dbMode: db.isConnected ? 'MongoDB Atlas' : 'Local JSON Fallback',
+    dbError: db.lastMongoError || null,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString()
   });
