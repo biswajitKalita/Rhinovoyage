@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'v3_screens.dart';
-import 'rhino_ai_screen.dart';
 
 /// V3 · Pro Travel App Home screen matching Figma frame "02 Home"
 class HomeScreen extends StatelessWidget {
@@ -13,24 +12,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.v3White,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const RhinoAiScreen()),
-        ),
-        backgroundColor: AppTheme.v3SplashGreen,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-        label: Text(
-          'Rhino AI',
-          style: AppTheme.inter(
-            13.5,
-            weight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-      ),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
