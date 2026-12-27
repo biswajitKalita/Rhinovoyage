@@ -127,29 +127,37 @@ async function callGeminiIfConfigured(message, history, catalogSummary) {
     parts: [{ text: message }]
   });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: `${RHINO_SYSTEM_PROMPT}\n\nLive Catalog Snapshot:\n${catalogSummary}` }]
+  // Try current Gemini Flash models using the x-goog-api-key header (supports both AIza and AQ. auth keys)
+  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
       },
-      contents,
-      generationConfig: {
-        temperature: 0.45,
-        maxOutputTokens: 650
-      }
-    })
-  });
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: `${RHINO_SYSTEM_PROMPT}\n\nLive Catalog Snapshot:\n${catalogSummary}` }]
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: 650
+        }
+      })
+    });
 
-  if (!resp.ok) {
-    console.warn('Gemini API returned:', resp.status);
-    return null;
+    if (resp.ok) {
+      const data = await resp.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (reply && reply.trim()) return reply.trim();
+    } else {
+      console.warn(`Gemini model ${model} returned:`, resp.status);
+    }
   }
-  const data = await resp.json();
-  const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return reply ? reply.trim() : null;
+  return null;
 }
 
 // @desc    Chat with Rhino AI travel & platform assistant
