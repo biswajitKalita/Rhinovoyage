@@ -82,6 +82,7 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/cars', require('./routes/cars'));
 app.use('/api/catalog', require('./routes/catalog'));
+app.use('/api/ai', require('./routes/ai'));
 
 // Lightweight health check endpoint (no full-collection scans)
 app.get('/api/health', async (req, res) => {

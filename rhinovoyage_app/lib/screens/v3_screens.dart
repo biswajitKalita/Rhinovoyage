@@ -9,6 +9,7 @@ import 'booking_sent_screen.dart';
 import 'login_screen.dart';
 import 'edit_profile_screen.dart';
 import 'notifications_screen.dart';
+import 'rhino_ai_screen.dart';
 import 'invoice_screen.dart';
 import 'privacy_screen.dart';
 import 'terms_screen.dart';
@@ -3275,6 +3276,18 @@ class _V3AccountScreenState extends State<V3AccountScreen> {
               // Section 1: MY TOOLKIT
               _sectionHeader('MY TOOLKIT'),
               _groupedCard([
+                _profileMenuTile(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'Rhino AI Assistant',
+                  subtitle: '24/7 itineraries, hotels, fares & help',
+                  badge: 'AI',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RhinoAiScreen(),
+                    ),
+                  ),
+                ),
                 _profileMenuTile(
                   icon: Icons.work_outline_rounded,
                   title: 'View / Manage Trips',
