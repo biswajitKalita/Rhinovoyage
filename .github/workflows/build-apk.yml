@@ -47,6 +47,12 @@ jobs:
         working-directory: rhinovoyage_app
         run: flutter build apk --release --android-skip-build-dependency-validation
 
+      - name: Print APK SHA-1 fingerprint (for Google Sign-In)
+        run: |
+          if [ -f "$HOME/.android/debug.keystore" ]; then
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+          fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
