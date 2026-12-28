@@ -35,7 +35,16 @@ function isOffTopicQuestion(q) {
 
 function buildBuiltInReply(message) {
   const raw = (message || '').trim();
-  const q = raw.toLowerCase();
+  // Normalize common spelling typos (e.g., maghalya -> meghalaya, sivsagar -> sivasagar)
+  const q = raw
+    .toLowerCase()
+    .replace(/\b(maghalya|meghalya|mghalaya|meghalyaa)\b/g, 'meghalaya')
+    .replace(/\b(sivsagar|sibsagar|sivagar)\b/g, 'sivasagar')
+    .replace(/\b(guwhati|gowhati|guahati)\b/g, 'guwahati')
+    .replace(/\b(kziranga|kajiranga|kazirnga)\b/g, 'kaziranga')
+    .replace(/\b(arunchal|arunachl)\b/g, 'arunachal')
+    .replace(/\b(skkim|sikkam)\b/g, 'sikkim')
+    .replace(/\b(delli|dehli|dilli)\b/g, 'delhi');
 
   // Greetings
   if (/^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening))\b/.test(q)) {
@@ -127,34 +136,39 @@ async function callGeminiIfConfigured(message, history, catalogSummary) {
     parts: [{ text: message }]
   });
 
-  // Try current Gemini Flash models using the x-goog-api-key header (supports both AIza and AQ. auth keys)
-  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
+  // Try fast Gemini Flash Lite first (~1-2s) with strict per-call timeout so serverless never hangs
+  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: `${RHINO_SYSTEM_PROMPT}\n\nLive Catalog Snapshot:\n${catalogSummary}` }]
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
         },
-        contents,
-        generationConfig: {
-          temperature: 0.45,
-          maxOutputTokens: 650
-        }
-      })
-    });
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: `${RHINO_SYSTEM_PROMPT}\n\nLive Catalog Snapshot:\n${catalogSummary}` }]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 600
+          }
+        })
+      });
 
-    if (resp.ok) {
-      const data = await resp.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (reply && reply.trim()) return reply.trim();
-    } else {
-      console.warn(`Gemini model ${model} returned:`, resp.status);
+      if (resp.ok) {
+        const data = await resp.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (reply && reply.trim()) return reply.trim();
+      } else {
+        console.warn(`Gemini model ${model} returned:`, resp.status);
+      }
+    } catch (err) {
+      console.warn(`Gemini model ${model} timeout/error:`, err.message);
     }
   }
   return null;
