@@ -63,6 +63,41 @@ function buildBuiltInReply(message) {
     return `**Traveling to / from ${place} with RhinoVoyage**\n\n• **Service Area:** RhinoVoyage currently operates private AC cars, tour packages, and School/Office transport primarily across **Assam and all 8 Northeast India states**.\n• **Direct cabs inside ${place}:** We do **not** currently operate regular local cab service inside ${place}.\n• **Planning a ${place} → Northeast India trip?** Yes! Simply fly or take a train from **${place}** to **Guwahati (GAU)**, **Dibrugarh (DIB)**, **Jorhat (JRH)**, or **Bagdogra (IXB)** — and our local RhinoVoyage chauffeur will handle your complete pickup, sightseeing & drop across Assam, Meghalaya, Arunachal, Sikkim & more.\n\nFor any special group/custom request, call our executive directly at **+91 9864820229** or **+91 9954253585**.`;
   }
 
+  // Specific topic intents ALWAYS run BEFORE generic state-name itinerary matchers
+  // Festivals
+  if (q.includes('festival') || q.includes('bihu') || q.includes('hornbill') || q.includes('ambubachi') || q.includes('raas') || q.includes('wangala') || q.includes('losar')) {
+    if (q.includes('assam') || q.includes('majuli') || q.includes('sivasagar') || q.includes('kaziranga') || q.includes('guwahati') || q.includes('bihu')) {
+      return `**Major Festivals of Assam**\n\n• **Rongali / Bohag Bihu (Mid-April):** Assam’s vibrant New Year — Bihu dance, music, feasts & spring celebrations.\n• **Kati Bihu (Mid-October):** Festival of lights in paddy fields & prayers for harvest.\n• **Bhogali / Magh Bihu (Mid-January):** Harvest festival with *Uruka* community feasts, bonfires (*Meji*) & traditional sweets (*Pitha*, *Laroo*).\n• **Ambubachi Mela (June):** Grand annual festival at Kamakhya Temple, Guwahati.\n• **Raas Leela, Majuli (November):** Spectacular cultural dance-drama depicting Lord Krishna’s life across Majuli’s Satras.\n• **Dehing Patkai Festival (January):** Tribal culture, tea heritage & eco-tourism in Upper Assam.\n• **Me-Dam-Me-Phi (Jan 31):** Sacred Ahom ancestor festival celebrated widely in Sivasagar.\n• **Ali-Ai-Ligang (February):** Spring festival of the Mising community.\n\n*Ask me if you’d like a trip planned around any of these festivals!*`;
+    }
+    return `**Major Festivals of Northeast India**\n\n• **Assam:** Rongali Bihu (Apr), Ambubachi Mela (Jun), Raas Leela in Majuli (Nov), Magh Bihu (Jan)\n• **Nagaland:** Hornbill Festival (Dec 1–10, Kisama Heritage Village)\n• **Arunachal Pradesh:** Losar (Feb–Mar), Ziro Music Festival (Sep), Torgya (Jan)\n• **Meghalaya:** Cherry Blossom Festival (Nov), Wangala (Nov), Shad Suk Mynsiem (Apr)\n• **Sikkim:** Losar (Feb–Mar), Saga Dawa (May–Jun), Pang Lhabsol (Aug–Sep)\n• **Manipur:** Sangai Festival (Nov), Yaoshang (Mar)\n• **Mizoram:** Chapchar Kut (Mar)\n• **Tripura:** Kharchi Puja (Jul), Garia Puja (Apr)`;
+  }
+
+  // Best time / Season / Weather (before state matchers!)
+  if (q.includes('best time') || q.includes('season') || q.includes('weather') || q.includes('when to visit') || q.includes('when should')) {
+    if (q.includes('assam') || q.includes('kaziranga') || q.includes('majuli') || q.includes('sivasagar')) {
+      return `**Best Time to Visit Assam**\n\n• **Best Overall:** **November to April** (cool, pleasant weather 12°C–28°C, ideal for sightseeing & photography).\n• **Kaziranga National Park:** Open **November – April** only (closed May–October during monsoons).\n• **Majuli Island & Sivasagar:** **October – March** (great ferry conditions & clear sunsets; Raas Leela in Nov).\n• **Cultural Highlight:** **Mid-April** for **Rongali Bihu** celebrations.\n• **Avoid if possible:** Peak monsoon (**June – August**) brings heavy rain & Brahmaputra flooding.\n\n*Would you like a tailored day-by-day Assam itinerary or indicative fare?*`;
+    }
+    if (q.includes('meghalaya') || q.includes('shillong') || q.includes('dawki') || q.includes('cherrapunji')) {
+      return `**Best Time to Visit Meghalaya**\n\n• **October – April:** Best for crystal-clear **Dawki (Umngot) River** boating, living root bridge treks & pleasant weather.\n• **June – September (Monsoon):** Best if you want massive roaring waterfalls & misty green hills (bring rain gear!).\n• **November:** Shillong’s famous **Cherry Blossom Festival**.`;
+    }
+    return `**Best Time to Visit Northeast India**\n\n• **Best Overall Season:** **October – April** (clear skies, pleasant weather, Kaziranga open, crystal-clear Dawki river).\n• **Snow & Winter Views (Dec – Feb):** Tawang / Sela Pass (Arunachal) & North Sikkim.\n• **Lush Waterfalls (Jun – Sep):** Meghalaya (note: Kaziranga stays closed May–Oct).\n• **Festivals:** Hornbill Festival (Dec, Nagaland), Bihu (Apr, Assam), Raas Leela (Nov, Majuli).`;
+  }
+
+  // Permits / ILP (before state matchers!)
+  if (q.includes('permit') || q.includes('ilp') || q.includes('pap') || q.includes('document')) {
+    return `**Permits & Documents for Northeast India**\n\n• **ILP (Inner Line Permit) Required (Indian citizens):** Arunachal Pradesh, Nagaland, Mizoram, Manipur.\n• **No ILP Needed:** Assam, Meghalaya, Tripura, Gangtok (Sikkim).\n• **Special Restricted Permits:** Bum La Pass / Madhuri Lake (Arunachal), Nathula Pass & North Sikkim (carry passport-size photos + Voter ID / Passport / Driving License).\n\n*Note: Our local executive can guide you on permits when confirming your trip!*`;
+  }
+
+  // Hotels / Stays (before state matchers!)
+  if (q.includes('hotel') || q.includes('stay') || q.includes('accommodat') || q.includes('resort') || q.includes('homestay') || q.includes('room')) {
+    return `**Accommodations Across Northeast India**\n\n• **Budget / Homestays:** ₹1,200 – ₹2,500/night (Majuli, Mawlynnong, Ziro, Khonoma)\n• **Comfort 3-Star Hotels:** ₹2,500 – ₹5,000/night (Guwahati, Shillong, Sivasagar, Gangtok)\n• **Premium Resorts & Eco-Lodges:** ₹5,500 – ₹12,000+/night (Kaziranga, Cherrapunji, Tawang)\n\nMention your stay preference in **Plan your own trip**, and our executive will include it in your custom quote!`;
+  }
+
+  // Fleet / Price / Car (before state matchers!)
+  if (q.includes('price') || q.includes('cost') || q.includes('fare') || q.includes('rate') || q.includes('car') || q.includes('suv') || q.includes('sedan') || q.includes('tempo') || q.includes('bus') || q.includes('fleet')) {
+    return `**RhinoVoyage Fleet & Indicative Fares**\n\n• **Sedan** (Swift Dzire / Amaze, 4+1 seats): **from ₹2,800/day**\n• **SUV / MUV** (Innova Crysta / Ertiga, 6–7 seats): **from ₹4,500/day**\n• **Tempo Traveller / Mini Bus** (13–26 seats): **from ₹12,000/day**\n• **Luxury** (Audi / BMW): **Available on request**\n\n*Note: Displayed prices are indicative starting fares, not the final bill. After booking, our local executive calls you to confirm the exact fare, fuel/toll inclusions & driver details.*`;
+  }
+
   // Sivasagar
   if (q.includes('sivasagar') || q.includes('rang ghar') || q.includes('shiva dol') || q.includes('talatal') || q.includes('charaideo')) {
     return `**Sivasagar — The Ahom Capital (2 Days / 1 Night)**\n\n*Indicative starting price: **from ₹1,999** (private car & local driver)*\n\n• **Day 1:** Rang Ghar (1744 AD), Talatal Ghar (underground palace), Kareng Ghar, Joysagar Tank sunset & local Assamese lunch.\n• **Day 2:** Shiva Dol (104 ft temple) & Charaideo Maidams (UNESCO World Heritage royal burial mounds).\n• **Stays:** Boutique hotels in Amulapatty / Sivasagar town or nearby eco-resorts.\n• **Best time:** October – March.\n\n*Note: Displayed prices are indicative starting rates — our executive calls after booking to confirm the exact fare.*`;
@@ -93,15 +128,7 @@ function buildBuiltInReply(message) {
     return `**Seven Sisters Tour Options**\n\n• **Nagaland (5D):** from **₹12,500** — Kohima, Kisama (Hornbill Festival), Dzukou Valley *(ILP required)*\n• **Mizoram (6D):** from **₹15,000** — Aizawl, Reiek, Tamdil Lake *(ILP required)*\n• **Manipur (5D):** from **₹12,800** — Imphal, Kangla Fort, Loktak Lake *(ILP required)*\n• **Tripura (5D):** from **₹11,800** — Agartala, Neermahal, Unakoti *(No ILP needed)*\n\n*Exact fare confirmed on call after booking.*`;
   }
 
-  // Fleet / Price / Car
-  if (q.includes('price') || q.includes('cost') || q.includes('fare') || q.includes('rate') || q.includes('car') || q.includes('suv') || q.includes('sedan') || q.includes('tempo') || q.includes('bus') || q.includes('fleet')) {
-    return `**RhinoVoyage Fleet & Indicative Fares**\n\n• **Sedan** (Swift Dzire / Amaze, 4+1 seats): **from ₹2,800/day**\n• **SUV / MUV** (Innova Crysta / Ertiga, 6–7 seats): **from ₹4,500/day**\n• **Tempo Traveller / Mini Bus** (13–26 seats): **from ₹12,000/day**\n• **Luxury** (Audi / BMW): **Available on request**\n\n*Note: Displayed prices are indicative starting fares, not the final bill. After booking, our local executive calls you to confirm the exact fare, fuel/toll inclusions & driver details.*`;
-  }
-
-  // Hotels / Stays
-  if (q.includes('hotel') || q.includes('stay') || q.includes('accommodat') || q.includes('resort') || q.includes('homestay') || q.includes('room')) {
-    return `**Accommodations Across Northeast India**\n\n• **Budget / Homestays:** ₹1,200 – ₹2,500/night (Majuli, Mawlynnong, Ziro, Khonoma)\n• **Comfort 3-Star Hotels:** ₹2,500 – ₹5,000/night (Guwahati, Shillong, Sivasagar, Gangtok)\n• **Premium Resorts & Eco-Lodges:** ₹5,500 – ₹12,000+/night (Kaziranga, Cherrapunji, Tawang)\n\nMention your stay preference in **Plan your own trip**, and our executive will include it in your custom quote!`;
-  }
+  // Default fallback (specific intents already matched above)
 
   // Booking / Platform / Support
   if (q.includes('book') || q.includes('cancel') || q.includes('refund') || q.includes('invoice') || q.includes('gst') || q.includes('contact') || q.includes('phone') || q.includes('whatsapp') || q.includes('school') || q.includes('office') || q.includes('corporate') || q.includes('address')) {
@@ -198,9 +225,11 @@ router.post('/chat', async (req, res) => {
     } catch (_) {}
 
     let reply = null;
+    let geminiError = null;
     try {
       reply = await callGeminiIfConfigured(message, history, catalogSummary);
     } catch (e) {
+      geminiError = e.message;
       console.warn('Gemini call error:', e.message);
     }
 
@@ -212,7 +241,9 @@ router.post('/chat', async (req, res) => {
     res.status(200).json({
       success: true,
       reply,
-      poweredBy
+      poweredBy,
+      hasGeminiKey: !!process.env.GEMINI_API_KEY,
+      ...(geminiError ? { geminiError } : {})
     });
   } catch (err) {
     console.error('Rhino AI error:', err);
