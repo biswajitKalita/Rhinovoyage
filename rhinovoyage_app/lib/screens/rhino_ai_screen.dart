@@ -76,40 +76,72 @@ class _RhinoAiScreenState extends State<RhinoAiScreen> {
     });
     _scrollToBottom();
 
-    String reply =
-        'I’m having trouble reaching Rhino AI right now. You can also call our local executive 24/7 at +91 9864820229 or +91 9954253585.';
+    String? reply;
 
-    try {
-      final history = _messages
-          .take(_messages.length - 1)
-          .map((m) => {'role': m.role, 'text': m.text})
-          .toList();
+    final endpoints = [
+      '${ApiConfig.baseUrl}/ai/chat',
+      'https://rhinovoyage-jyo1.vercel.app/api/ai/chat',
+    ];
 
-      final res = await http
-          .post(
-            Uri.parse('${ApiConfig.baseUrl}/ai/chat'),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'message': text,
-              'history': history,
-            }),
-          )
-          .timeout(const Duration(seconds: 20));
+    final history = _messages
+        .take(_messages.length - 1)
+        .map((m) => {'role': m.role, 'text': m.text})
+        .toList();
 
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        if (data['reply'] != null && data['reply'].toString().isNotEmpty) {
-          reply = data['reply'].toString().replaceAll('**', '').replaceAll('*', '');
+    for (final endpoint in endpoints) {
+      try {
+        final res = await http
+            .post(
+              Uri.parse(endpoint),
+              headers: const {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'message': text,
+                'history': history,
+              }),
+            )
+            .timeout(const Duration(seconds: 22));
+
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body);
+          if (data['reply'] != null && data['reply'].toString().isNotEmpty) {
+            reply = data['reply']
+                .toString()
+                .replaceAll('**', '')
+                .replaceAll('*', '');
+            break;
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+
+    reply ??= _offlineSmartFallback(text);
 
     if (!mounted) return;
     setState(() {
-      _messages.add(_ChatMsg(role: 'ai', text: reply));
+      _messages.add(_ChatMsg(role: 'ai', text: reply!));
       _sending = false;
     });
     _scrollToBottom();
+  }
+
+  String _offlineSmartFallback(String raw) {
+    final q = raw
+        .toLowerCase()
+        .replaceAll(RegExp(r'\b(maghalya|meghalya|mghalaya)\b'), 'meghalaya')
+        .replaceAll(RegExp(r'\b(sivsagar|sibsagar|sivagar)\b'), 'sivasagar')
+        .replaceAll(RegExp(r'\b(guwhati|gowhati)\b'), 'guwahati');
+
+    if (RegExp(r'\b(delhi|mumbai|kolkata|bangalore|goa|dubai|thailand|bali)\b')
+        .hasMatch(q)) {
+      return 'RhinoVoyage operates private AC cars & tour packages primarily across Assam and all 8 Northeast India states.\n\nWe do not run standard local cabs inside Delhi/outside NE India, but you can fly to Guwahati, Dibrugarh, Jorhat, or Bagdogra and we will handle your complete Northeast trip!\n\nCall our executive anytime: +91 9864820229.';
+    }
+    if (q.contains('meghalaya') || q.contains('shillong') || q.contains('dawki')) {
+      return 'Explore Meghalaya (6D/5N) — indicative from ₹14,800:\n• Day 1: Guwahati → Umiam Lake → Shillong\n• Day 2: Shillong local sightseeing\n• Day 3: Cherrapunji (Nohkalikai Falls, Mawsmai Cave)\n• Day 4: Living Root Bridge trek\n• Day 5: Mawlynnong & Dawki river\n• Day 6: Return to Guwahati\n\nNo ILP required. Exact fare confirmed by call after booking.';
+    }
+    if (q.contains('sivasagar')) {
+      return 'Sivasagar Heritage Trail (2D/1N) — indicative from ₹1,999:\n• Day 1: Rang Ghar, Talatal Ghar, Kareng Ghar & Joysagar Tank\n• Day 2: Shiva Dol & UNESCO Charaideo Maidams\n\nExact fare confirmed by call after booking.';
+    }
+    return 'I’m Rhino AI, your 24/7 travel & RhinoVoyage guide. Please check your internet connection or call our local executive anytime at +91 9864820229 / +91 9954253585.';
   }
 
   @override
