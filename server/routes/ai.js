@@ -144,7 +144,7 @@ function buildBuiltInReply(message) {
 }
 
 async function callGeminiIfConfigured(message, history, catalogSummary) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return null;
 
   const contents = [];
@@ -163,8 +163,8 @@ async function callGeminiIfConfigured(message, history, catalogSummary) {
     parts: [{ text: message }]
   });
 
-  // Try fast Gemini Flash Lite first (~1-2s) with strict per-call timeout so serverless never hangs
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  // Try verified Gemini 3 Flash models first using x-goog-api-key header (supports AQ. auth keys)
+  const models = ['gemini-3.1-flash-lite-preview', 'gemini-3-flash-preview'];
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     try {
