@@ -588,6 +588,23 @@ class _V3TripDetailsScreenState extends State<V3TripDetailsScreen> {
     super.initState();
     _routeCtrl = TextEditingController(text: widget.pickupDrop);
     _dateCtrl = TextEditingController(text: widget.dateTime);
+    _prefillUserDetails();
+  }
+
+  Future<void> _prefillUserDetails() async {
+    final user = await AuthService.getCurrentUser();
+    if (!mounted || user == null) return;
+    setState(() {
+      if (_nameCtrl.text.trim().isEmpty && user['name'] != null) {
+        _nameCtrl.text = user['name'].toString();
+      }
+      if (_phoneCtrl.text.trim().isEmpty && user['phone'] != null) {
+        _phoneCtrl.text = user['phone'].toString();
+      }
+      if (_emailCtrl.text.trim().isEmpty && user['email'] != null) {
+        _emailCtrl.text = user['email'].toString();
+      }
+    });
   }
 
   @override
@@ -3753,25 +3770,6 @@ class _V3AccountScreenState extends State<V3AccountScreen> {
               // Section 3: MY SETTINGS
               _sectionHeader('MY SETTINGS'),
               _groupedCard([
-                _profileMenuTile(
-                  icon: Icons.notifications_active_outlined,
-                  title: 'Test Lock-Screen Alert',
-                  subtitle: 'Verify home & lock screen notifications',
-                  badge: 'Live',
-                  onTap: () async {
-                    await LocalNotificationService.showNotification(
-                      title: 'RhinoVoyage Alerts Active ✓',
-                      body:
-                          'You will receive booking confirmations, driver details & call updates right here.',
-                    );
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Test alert sent to your notification bar!'),
-                      ),
-                    );
-                  },
-                ),
                 _profileMenuTile(
                   icon: Icons.privacy_tip_outlined,
                   title: 'Privacy Policy',
