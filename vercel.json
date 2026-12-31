@@ -18,6 +18,8 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/index.js" },
+    { "src": "^/$", "dest": "/client/public/index.html" },
+    { "src": "^/(sivasagar|itinerary|login|privacy|terms|refund|cancellation|billing|driver-login|fleet-login|user-dashboard|admin-dashboard|driver-dashboard|fleet-dashboard|invoice)/?$", "dest": "/client/public/$1.html" },
     { "src": "/src/(.*)", "dest": "/client/public/src/$1" },
     { "src": "/public/(.*)", "dest": "/client/public/$1" },
     { "src": "/(.*)", "dest": "/client/public/$1" }
