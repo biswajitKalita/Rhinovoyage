@@ -15,6 +15,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>User Dashboard — RhinoVoyage</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Nunito:wght@300;400;500;600;700&display=swap"
@@ -626,7 +627,7 @@
   <!-- NAVIGATION -->
   <nav>
     <div class="nav-inner">
-      <a href="index.html" class="logo">
+      <a href="/" class="logo">
         <img src="./logo.png" alt="RhinoVoyage">
       </a>
       <div class="nav-user">
@@ -726,7 +727,7 @@
 
       <div class="section-header">
         <h2>My Bookings</h2>
-        <a href="index.html#booking" class="btn-primary">
+        <a href="/#booking" class="btn-primary">
           <i class="ph ph-plus"></i> New Booking
         </a>
       </div>
@@ -806,7 +807,7 @@
             <i class="ph ph-calendar-x"></i>
             <h3>No Bookings Found</h3>
             <p>You haven't requested any tours or vehicle rentals yet.</p>
-            <a href="index.html#booking" class="btn-primary">Book Your First Trip</a>
+            <a href="/#booking" class="btn-primary">Book Your First Trip</a>
           </div>
         `;
           return;
@@ -855,7 +856,7 @@
           let invoiceButton = '';
           if (b.status === 'Completed' && b.invoice) {
             invoiceButton = `
-            <a href="invoice.html?id=${b.id}" class="btn-secondary" target="_blank">
+            <a href="/invoice?id=${b.id}" class="btn-secondary" target="_blank">
               <i class="ph ph-receipt"></i> View Invoice
             </a>
           `;

@@ -36,6 +36,73 @@
 <meta name="twitter:description" content="View complete tour itineraries, daily schedules, vehicle options, and inclusions for curated Assam and Northeast India travel packages with RhinoVoyage.">
 <meta name="twitter:image" content="https://www.rhinovoyage.com/sivadol.jpg">
 
+<!-- Dynamic per-package SEO title, description & canonical -->
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var pkg = (params.get('package') || '').trim();
+  var seoMap = {
+    'Sivasagar Heritage Trail': {
+      title: 'Sivasagar Heritage Trail (2 Days) from Assam | RhinoVoyage',
+      desc: 'Explore Rang Ghar, Talatal Ghar, Shiva Dol & UNESCO Charaideo Maidams in 2 days with a private AC car and local driver from RhinoVoyage.'
+    },
+    'Explore Assam': {
+      title: 'Assam Tour Package (7 Days) — Kaziranga, Majuli & Sivasagar | RhinoVoyage',
+      desc: '7-day private Assam tour covering Guwahati, Kaziranga wildlife safaris, Majuli Island Satras & Sivasagar heritage with verified local drivers.'
+    },
+    'Explore Meghalaya': {
+      title: 'Meghalaya Tour Package from Assam | RhinoVoyage',
+      desc: '6-day private Meghalaya tour covering Shillong, Umiam Lake, Cherrapunji waterfalls, Living Root Bridges & Dawki crystal river with RhinoVoyage.'
+    },
+    'Explore Arunachal': {
+      title: 'Arunachal Pradesh Tour Package (8 Days) — Tawang & Sela Pass | RhinoVoyage',
+      desc: '8-day scenic Arunachal tour from Assam covering Dirang, Sela Pass, Tawang Monastery, Madhuri Lake & Bomdila with private SUV and driver.'
+    },
+    'Explore Nagaland': {
+      title: 'Nagaland Tour Package (5 Days) — Kohima & Dzukou Valley | RhinoVoyage',
+      desc: '5-day private Nagaland cultural tour covering Kohima, Kisama Heritage Village, Khonoma & Dzukou Valley with RhinoVoyage.'
+    },
+    'Explore Sikkim': {
+      title: 'Sikkim Tour Package (8 Days) — Gangtok, Lachung & Pelling | RhinoVoyage',
+      desc: '8-day Sikkim mountain tour covering Gangtok, Tsomgo Lake, Lachung, Yumthang Valley & Pelling with private AC transport.'
+    },
+    'Explore Mizoram': {
+      title: 'Mizoram Tour Package (6 Days) — Aizawl & Reiek Hills | RhinoVoyage',
+      desc: '6-day private Mizoram tour covering Aizawl, Durtlang Hills, Reiek Heritage Village & Tamdil Lake with RhinoVoyage.'
+    },
+    'Explore Manipur': {
+      title: 'Manipur Tour Package (5 Days) — Imphal & Loktak Lake | RhinoVoyage',
+      desc: '5-day Manipur tour covering Imphal, Kangla Fort, Ima Keithel & Loktak Lake floating phumdis with private chauffeur.'
+    },
+    'Explore Tripura': {
+      title: 'Tripura Tour Package (5 Days) — Agartala, Neermahal & Unakoti | RhinoVoyage',
+      desc: '5-day Tripura heritage tour covering Agartala, Ujjayanta Palace, Neermahal Water Palace & Unakoti rock carvings.'
+    }
+  };
+  var canonical = document.querySelector('link[rel="canonical"]');
+  var descMeta = document.querySelector('meta[name="description"]');
+  var robotsMeta = document.querySelector('meta[name="robots"]');
+  if (pkg) {
+    var canonicalUrl = 'https://www.rhinovoyage.com/itinerary?package=' + encodeURIComponent(pkg);
+    var entry = seoMap[pkg] || {
+      title: pkg + ' Tour Package from Assam | RhinoVoyage',
+      desc: 'View the full day-by-day itinerary, inclusions, vehicle options and starting fare for ' + pkg + ' with RhinoVoyage.'
+    };
+    document.title = entry.title;
+    if (canonical) canonical.setAttribute('href', canonicalUrl);
+    if (descMeta) descMeta.setAttribute('content', entry.desc);
+    var ogTitle = document.querySelector('meta[property="og:title"]');
+    var ogDesc = document.querySelector('meta[property="og:description"]');
+    var ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogTitle) ogTitle.setAttribute('content', entry.title);
+    if (ogDesc) ogDesc.setAttribute('content', entry.desc);
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+  } else if (robotsMeta) {
+    robotsMeta.setAttribute('content', 'noindex, follow');
+  }
+})();
+</script>
+
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/css/global.css?v=4.0">
 <link rel="stylesheet" href="./src/css/navbar.css?v=4.0">
@@ -362,19 +429,19 @@
 <!-- NAVIGATION -->
 <nav id="navbar" class="scrolled">
   <div class="nav-inner">
-    <a href="index.html" class="logo">
+    <a href="/" class="logo">
       <div class="logo-icon" style="background: transparent; width: 160px; height: 60px;">
         <img src="./logo.png" alt="RhinoVoyage Logo" style="width: 100%; height: 100%; object-fit: contain;">
       </div>
     </a>
     <ul class="nav-links">
-      <li><a href="login.html" id="nav-portal-link">Login / Join</a></li>
-      <li><a href="index.html#packages">Packages</a></li>
-      <li><a href="index.html#sivasagar">Sivasagar</a></li>
-      <li><a href="index.html#reviews">Reviews</a></li>
-      <li><a href="index.html#about">About Us</a></li>
+      <li><a href="/login" id="nav-portal-link">Login / Join</a></li>
+      <li><a href="/#packages">Packages</a></li>
+      <li><a href="/#sivasagar">Sivasagar</a></li>
+      <li><a href="/#reviews">Reviews</a></li>
+      <li><a href="/#about">About Us</a></li>
     </ul>
-    <a href="index.html#booking" class="nav-cta">Book Now</a>
+    <a href="/#booking" class="nav-cta">Book Now</a>
     <div class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
   </div>
 </nav>

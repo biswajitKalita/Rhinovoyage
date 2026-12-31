@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>RhinoVoyage — Executive Administration Console</title>
 
   <!-- Favicons -->
@@ -1144,13 +1145,13 @@
   <!-- EXECUTIVE TOPBAR -->
   <nav class="top-navbar">
     <div class="nav-container">
-      <a href="index.html" class="brand-group">
+      <a href="/" class="brand-group">
         <img src="./logo.png" alt="RhinoVoyage Logo" class="brand-logo">
         <span class="brand-badge"><i class="ph-bold ph-shield-check"></i> Admin Console</span>
       </a>
 
       <div class="nav-right-actions">
-        <a href="index.html" target="_blank" class="btn-site-link">
+        <a href="/" target="_blank" class="btn-site-link">
           <i class="ph ph-arrow-square-out"></i> Live Site
         </a>
 
@@ -2676,7 +2677,7 @@
           const invAmount = b.confirmedPrice || b.totalAmount || (b.invoice && b.invoice.totalAmount);
           const fareDisplay = invAmount ? `<div class="cell-title" style="color:var(--green-mid);">₹${Number(invAmount).toLocaleString('en-IN')}</div>` : '<div style="font-size:0.78rem; color:#94A3B8;">Awaiting Call / Unquoted</div>';
           const methodDisplay = `<div class="cell-sub" style="text-transform:uppercase; font-size:0.7rem; font-weight:700;">${b.paymentMethod || 'Flexible'}</div>`;
-          const invoiceLink = (safeStatus === 'Completed' && b.invoice) ? `<a href="invoice.html?id=${b.id}" target="_blank" style="display:inline-flex; align-items:center; gap:3px; font-size:0.74rem; font-weight:700; color:var(--green); text-decoration:none; margin-top:4px;"><i class="ph ph-file-text"></i> Invoice</a>` : '';
+          const invoiceLink = (safeStatus === 'Completed' && b.invoice) ? `<a href="/invoice?id=${b.id}" target="_blank" style="display:inline-flex; align-items:center; gap:3px; font-size:0.74rem; font-weight:700; color:var(--green); text-decoration:none; margin-top:4px;"><i class="ph ph-file-text"></i> Invoice</a>` : '';
 
           const billingCell = `
             ${fareDisplay}
@@ -2988,7 +2989,7 @@
               <p style="font-size:0.85rem; margin:3px 0;"><strong>Total Fare:</strong> <span style="font-size:1.1rem; font-weight:800; color:var(--green-mid);">₹${Number(booking.totalAmount || (booking.invoice ? booking.invoice.totalAmount : 0) || 0).toLocaleString('en-IN')}</span></p>
               ${Number(booking.driverPayment || 0) > 0 ? `<p style="font-size:0.82rem; margin:3px 0; color:var(--orange-dark);"><strong>Driver Payout:</strong> ₹${Number(booking.driverPayment).toLocaleString('en-IN')} (${booking.driverPayStatus || 'Pending'}${booking.driverPayTxn ? ` • Ref: ${booking.driverPayTxn}` : ''})</p>` : ''}
               ${Number(booking.fleetPayment || 0) > 0 ? `<p style="font-size:0.82rem; margin:3px 0; color:var(--green);"><strong>Fleet Payout:</strong> ₹${Number(booking.fleetPayment).toLocaleString('en-IN')} (${booking.fleetPayStatus || 'Pending'}${booking.fleetPayTxn ? ` • Ref: ${booking.fleetPayTxn}` : ''})</p>` : ''}
-              ${booking.invoice ? `<a href="invoice.html?id=${booking.id}" target="_blank" class="btn-row-action" style="margin-top:6px; display:inline-flex;"><i class="ph-bold ph-receipt"></i> Official Invoice</a>` : ''}
+              ${booking.invoice ? `<a href="/invoice?id=${booking.id}" target="_blank" class="btn-row-action" style="margin-top:6px; display:inline-flex;"><i class="ph-bold ph-receipt"></i> Official Invoice</a>` : ''}
             </div>
           </div>
         </div>

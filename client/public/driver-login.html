@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
   <title>Driver Partner Portal — RhinoVoyage Operations</title>
 
   <!-- Favicons -->
@@ -464,7 +465,7 @@
   <div class="auth-wrapper">
     <!-- Brand Header -->
     <div class="brand-header">
-      <a href="index.html">
+      <a href="/">
         <img src="./logo.png" alt="RhinoVoyage Logo" class="brand-logo-img">
       </a>
       <div>
@@ -515,7 +516,7 @@
 
         <div class="traveler-redirect-box">
           Vehicle owner looking to attach your taxi? <br>
-          <a href="fleet-login.html">Fleet Partner Portal →</a> &nbsp;|&nbsp; <a href="login.html">Traveler Portal →</a>
+          <a href="/fleet-login">Fleet Partner Portal →</a> &nbsp;|&nbsp; <a href="/login">Traveler Portal →</a>
         </div>
       </div>
 
@@ -595,7 +596,7 @@
 
     <!-- Navigation Back Link -->
     <div class="portal-footer-links">
-      <a href="index.html">
+      <a href="/">
         <i class="ph-bold ph-arrow-left"></i> Return to RhinoVoyage Homepage
       </a>
       <span>Authorized Fleet Operations & Dispatch Portal</span>
@@ -738,7 +739,7 @@
           }
 
           // If regular customer tried to login here
-          throw new Error('This portal is reserved for Driver Partners. Regular travelers, please sign in at the <a href="login.html" style="color:var(--orange-dark);font-weight:700;text-decoration:underline;">Traveler Portal</a>.');
+          throw new Error('This portal is reserved for Driver Partners. Regular travelers, please sign in at the <a href="/login" style="color:var(--orange-dark);font-weight:700;text-decoration:underline;">Traveler Portal</a>.');
         }
 
         // Save credentials
